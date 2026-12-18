@@ -41,6 +41,9 @@ object LibraryStore {
     var playCounts by mutableStateOf<Map<Long, Int>>(emptyMap())
         private set
 
+    var playbackSpeed by mutableStateOf(1f)
+        private set
+
     fun init(context: Context) {
         if (::prefs.isInitialized) return
         prefs = context.getSharedPreferences("nocturne", Context.MODE_PRIVATE)
@@ -49,6 +52,7 @@ object LibraryStore {
         knownSongs = readIds("known_songs").toSet()
         pinned = prefs.getStringSet("pinned", emptySet())!!.toSet()
         skipShortTracks = prefs.getBoolean("skip_short", true)
+        playbackSpeed = prefs.getFloat("playback_speed", 1f)
         userName = prefs.getString("user_name", "") ?: ""
         artworkBase = ArtworkBase.entries.firstOrNull { it.name == prefs.getString("artwork_base", null) }
             ?: ArtworkBase.Cover
@@ -175,6 +179,12 @@ object LibraryStore {
     fun setSkipShort(value: Boolean) {
         skipShortTracks = value
         prefs.edit().putBoolean("skip_short", value).apply()
+    }
+
+    // No se llama setPlaybackSpeed: chocaría con el setter que genera `var playbackSpeed`.
+    fun saveSpeed(value: Float) {
+        playbackSpeed = value
+        prefs.edit().putFloat("playback_speed", value).apply()
     }
 
     fun setArtworkShape(base: ArtworkBase) {

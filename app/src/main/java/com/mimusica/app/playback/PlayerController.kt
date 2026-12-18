@@ -142,6 +142,8 @@ object PlayerController {
             // Primero se guarda en `controller`: lo pendiente (play, restaurar sesión) lo necesita.
             controller = c
             c.addListener(listener)
+            // El reproductor del servicio arranca en 1x: se le aplica la velocidad que eligió el usuario.
+            c.setPlaybackSpeed(LibraryStore.playbackSpeed)
             startListening(c.currentMediaItem?.mediaId?.toLongOrNull(), c.isPlaying)
             sync(c)
             pendingPlay?.let { play -> pendingPlay = null; play() }
@@ -293,6 +295,7 @@ object PlayerController {
 
     fun updateSpeed(value: Float) {
         controller?.setPlaybackSpeed(value)
+        LibraryStore.saveSpeed(value)
     }
 
     private fun sync(p: Player) {
