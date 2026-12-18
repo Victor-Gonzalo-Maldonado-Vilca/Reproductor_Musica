@@ -35,6 +35,9 @@ import com.mimusica.app.data.ArtworkBase
 import com.mimusica.app.data.ArtworkEffect
 import com.mimusica.app.data.Song
 import com.mimusica.app.ui.theme.Nocturne
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** Carátula de "Ahora suena": portada o disco, con los efectos que el usuario elija. */
 @Composable
@@ -47,8 +50,7 @@ fun AnimatedArtwork(
     effects: Set<ArtworkEffect>,
 ) {
     // Un efecto se dibuja si el usuario lo activó Y la forma actual lo permite
-    fun on(effect: ArtworkEffect) =
-        effect in effects && (!effect.needsVinyl || base == ArtworkBase.Vinyl)
+    fun on(effect: ArtworkEffect) = effect in effects && base in effect.shapes
 
     val spin = on(ArtworkEffect.Spin)
     val rotation = remember { Animatable(0f) }
@@ -80,6 +82,26 @@ fun AnimatedArtwork(
     // Con halo o anillos, la carátula se encoge para dejarles sitio alrededor.
     val inner = if (halo || ring || showProgress) size * 0.82f else size
 
+    // Flotar: una fase que da vueltas sin parar mueve la inclinación en círculo. La fuerza
+    // (tilt) baja a 0 en pausa para que la portada vuelva recta con suavidad, sin saltos.
+    val float = on(ArtworkEffect.Tilt)
+    val phase = remember { Animatable(0f) }
+    val tilt by animateFloatAsState(
+        targetValue = if (float && playing) 1f else 0f,
+        animationSpec = tween(durationMillis = 800),
+        label = "flotar",
+    )
+    LaunchedEffect(playing, float) {
+        if (!playing || !float) return@LaunchedEffect
+        while (true) {
+            phase.animateTo(
+                targetValue = phase.value + 2f * PI.toFloat(),
+                animationSpec = tween(durationMillis = 7000, easing = LinearEasing),
+            )
+            phase.snapTo(phase.value % (2f * PI.toFloat()))
+        }
+    }
+
     LaunchedEffect(playing, spin) {
         // Sin música o sin el efecto, el disco se queda quieto en su ángulo actual.
         if (!playing || !spin) return@LaunchedEffect
@@ -99,6 +121,13 @@ fun AnimatedArtwork(
             scaleX = scale
             scaleY = scale
             rotationZ = if (spin) rotation.value else 0f
+            if (tilt > 0f) {
+                rotationX = sin(phase.value) * 7f * tilt
+                rotationY = cos(phase.value) * 7f * tilt
+                translationY = sin(phase.value * 2f) * 4.dp.toPx() * tilt
+                // Cámara más lejos: sin esto la inclinación 3D se ve exagerada y deformada.
+                cameraDistance = 12f * density
+            }
         }
         .shadow(48.dp, shape, ambientColor = Nocturne.Purple, spotColor = Nocturne.Cyan)
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {

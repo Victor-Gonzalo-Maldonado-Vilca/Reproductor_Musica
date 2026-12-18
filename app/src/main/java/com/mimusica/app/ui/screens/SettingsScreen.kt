@@ -106,13 +106,12 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
                 },
             )
         }
-        items(ArtworkEffect.entries) { effect ->
-            val blocked = effect.needsVinyl && LibraryStore.artworkBase != ArtworkBase.Vinyl
-            SettingRow(Icons.Rounded.AutoAwesome, effect.label, if (blocked) "Solo con Vinilo" else effect.description) {
+        // Solo los efectos que funcionan con la forma elegida (Portada o Vinilo).
+        items(ArtworkEffect.entries.filter { LibraryStore.artworkBase in it.shapes }, key = { it.name }) { effect ->
+            SettingRow(Icons.Rounded.AutoAwesome, effect.label, effect.description) {
                 Switch(
                     checked = effect in LibraryStore.artworkEffects,
                     onCheckedChange = { LibraryStore.toggleEffect(effect) },
-                    enabled = !blocked,
                     colors = SwitchDefaults.colors(
                         checkedTrackColor = Nocturne.Purple,
                         checkedThumbColor = androidx.compose.ui.graphics.Color.White,
