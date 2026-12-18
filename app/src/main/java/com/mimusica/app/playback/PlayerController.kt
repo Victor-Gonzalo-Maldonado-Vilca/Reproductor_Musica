@@ -219,9 +219,14 @@ object PlayerController {
             pendingPlay = { play(songs, startIndex, shuffled) }
             return
         }
-        c.shuffleModeEnabled = shuffled
+        // El aleatorio se apaga antes de cargar y se enciende después: así el servicio
+        // (onShuffleModeEnabledChanged) arma el orden con la cola NUEVA y pone la primera canción
+        // al inicio. Si se encendiera antes, setMediaItems lo reemplazaría por un orden al azar y
+        // la canción inicial podría quedar en medio, saltándose las que quedaron antes.
+        c.shuffleModeEnabled = false
         val start = if (shuffled) songs.indices.random() else startIndex.coerceIn(songs.indices)
         c.setMediaItems(songs.map { it.toMediaItem() }, start, 0L)
+        if (shuffled) c.shuffleModeEnabled = true
         c.prepare()
         c.play()
     }
