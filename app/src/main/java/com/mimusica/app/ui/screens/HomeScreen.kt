@@ -62,6 +62,7 @@ import kotlinx.coroutines.delay
 fun HomeScreen(actions: AppActions, contentPadding: PaddingValues) {
     val songs = MusicRepository.songs
     val recents = LibraryStore.recents.mapNotNull { MusicRepository.song(it) }.take(12)
+    val mostPlayed = LibraryStore.mostPlayed().mapNotNull { MusicRepository.song(it) }.take(12)
     val newAlbums = MusicRepository.albums.sortedByDescending { a -> a.songs.maxOf { it.dateAdded } }.take(12)
     val artists = MusicRepository.artists.sortedByDescending { it.songs.size }.take(12)
     val hour = remember{mutableStateOf(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))}
@@ -166,6 +167,14 @@ fun HomeScreen(actions: AppActions, contentPadding: PaddingValues) {
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     items(recents, key = { it.id }) { s -> SongCard(s) { PlayerController.play(recents, recents.indexOf(s)) } }
+                }
+            }
+        }
+        if (mostPlayed.isNotEmpty()) {
+            item { SectionTitle("Tus más escuchadas", action = "Ver top 50") { actions.openCollection(Collection.MostPlayed) } }
+            item {
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    items(mostPlayed, key = { it.id }) { s -> SongCard(s) { PlayerController.play(mostPlayed, mostPlayed.indexOf(s)) } }
                 }
             }
         }

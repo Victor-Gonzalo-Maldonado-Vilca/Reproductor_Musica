@@ -37,6 +37,10 @@ object LibraryStore {
     var userName by mutableStateOf("")
         private set
 
+    /** Veces que sonó cada canción (id → reproducciones). */
+    var playCounts by mutableStateOf<Map<Long, Int>>(emptyMap())
+        private set
+
     fun init(context: Context) {
         if (::prefs.isInitialized) return
         prefs = context.getSharedPreferences("nocturne", Context.MODE_PRIVATE)
@@ -51,6 +55,10 @@ object LibraryStore {
         artworkEffects = prefs.getStringSet("artwork_effects", emptySet())!!
             .mapNotNull { saved -> ArtworkEffect.entries.firstOrNull { it.name == saved } }
             .toSet()
+        playCounts = runCatching {
+            val o = JSONObject(prefs.getString("play_counts", "{}"))
+            o.keys().asSequence().associate { it.toLong() to o.getInt(it) }
+        }.getOrDefault(emptyMap())
         playlists = runCatching {
             val arr = JSONArray(prefs.getString("playlists", "[]"))
             (0 until arr.length()).map { i ->
@@ -79,6 +87,16 @@ object LibraryStore {
         recents = (listOf(id) + (recents - id)).take(50)
         writeIds("recents", recents)
     }
+
+    // ---------- Más escuchadas ----------
+    fun addPlay(id: Long) {
+        playCounts = playCounts + (id to (playCounts[id] ?: 0) + 1)
+        // JSONObject necesita claves de texto: con claves Long la app se cerraría.
+        prefs.edit().putString("play_counts", JSONObject(playCounts.mapKeys { it.key.toString() }).toString()).apply()
+    }
+
+    /** Ids de todas las canciones escuchadas, de la más a la menos reproducida. */
+    fun mostPlayed(): List<Long> = playCounts.entries.sortedByDescending { it.value }.map { it.key }
 
     // ---------- Novedades ----------
     fun markAllSeen(ids: Iterable<Long>) {

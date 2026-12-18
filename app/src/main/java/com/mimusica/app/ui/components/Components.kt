@@ -244,6 +244,7 @@ fun SongRow(
     isCurrent: Boolean,
     isPlaying: Boolean,
     onReorder: ((Int) -> Unit)? = null,
+    detail: String? = null,
     onClick: () -> Unit,
     onMore: () -> Unit,
 ) {
@@ -299,9 +300,9 @@ fun SongRow(
                     song.artist, color = Nocturne.TextSecondary, fontSize = 13.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                 )
-                if (!isCurrent) {
+                if (!isCurrent || detail != null) {
                     Text(
-                        "  •  ${formatDuration(song.durationMs)}",
+                        "  •  ${detail ?: formatDuration(song.durationMs)}",
                         color = Nocturne.TextSecondary, fontSize = 13.sp, maxLines = 1, softWrap = false,
                     )
                 }

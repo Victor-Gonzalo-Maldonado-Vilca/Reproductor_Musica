@@ -21,6 +21,7 @@ data class CollectionInfo(
             Collection.Favorites -> "AUTO-SYNC"
             Collection.Downloads -> "EN TU DISPOSITIVO"
             Collection.WhatsApp -> "EN TU DISPOSITIVO"
+            Collection.MostPlayed -> "TU TOP 50"
             is Collection.UserPlaylist -> "TU PLAYLIST"
             is Collection.AlbumOf -> "ÁLBUM"
             is Collection.ArtistOf -> "ARTISTA"
@@ -42,6 +43,11 @@ fun resolve(collection: Collection): CollectionInfo? {
         Collection.WhatsApp -> CollectionInfo(
             collection, "Audios de WhatsApp", "Carpeta", "WhatsApp",
             whatsapp
+        )
+        // Se filtran primero las que ya no están en el teléfono, para que el top siga llegando a 50.
+        Collection.MostPlayed -> CollectionInfo(
+            collection, "Tus más escuchadas", "Top 50", "ti",
+            LibraryStore.mostPlayed().mapNotNull { MusicRepository.song(it) }.take(50),
         )
         is Collection.UserPlaylist -> LibraryStore.playlist(collection.id)?.let { p ->
             CollectionInfo(collection, p.name, "Playlist", "ti", p.songIds.mapNotNull { MusicRepository.song(it) })

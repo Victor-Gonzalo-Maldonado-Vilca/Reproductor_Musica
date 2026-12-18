@@ -57,6 +57,10 @@ sealed interface Collection {
         override val key = "whatsapp"
     }
 
+    data object MostPlayed : Collection {
+        override val key = "most_played"
+    }
+
     data class UserPlaylist(val id: Long) : Collection {
         override val key get() = "playlist:$id"
     }
@@ -76,6 +80,7 @@ sealed interface Collection {
                 key == Favorites.key -> Favorites
                 key == Downloads.key -> Downloads
                 key == WhatsApp.key -> WhatsApp
+                key == MostPlayed.key -> MostPlayed
                 key.startsWith("playlist:") -> value.toLongOrNull()?.let { UserPlaylist(it) }
                 key.startsWith("album:") -> value.toLongOrNull()?.let { AlbumOf(it) }
                 key.startsWith("artist:") -> ArtistOf(value)

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -151,7 +152,11 @@ fun PlaylistDetailScreen(collection: Collection, actions: AppActions, contentPad
                             info.cover, 260.dp, corner = 22.dp,
                             fallbackBrush = if (collection is Collection.Favorites)
                                 Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFF22B8CF))) else null,
-                            fallbackIcon = if (collection is Collection.Favorites) Icons.Rounded.Favorite else Icons.Rounded.GraphicEq,
+                            fallbackIcon = when (collection) {
+                                Collection.Favorites -> Icons.Rounded.Favorite
+                                Collection.MostPlayed -> Icons.Rounded.Leaderboard
+                                else -> Icons.Rounded.GraphicEq
+                            },
                         )
                     }
                     Row(Modifier.padding(start = 20.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -281,8 +286,11 @@ fun PlaylistDetailScreen(collection: Collection, actions: AppActions, contentPad
                         EmptyPlaylistCard { actions.addSongs(playlistId) }
                     } else {
                         InfoCard(
-                            if (collection is Collection.Favorites) "Toca ⋮ en cualquier canción y elige \"Agregar a Me gusta\"."
-                            else "Esta lista está vacía.",
+                            when (collection) {
+                                Collection.Favorites -> "Toca ⋮ en cualquier canción y elige \"Agregar a Me gusta\"."
+                                Collection.MostPlayed -> "Escucha tu música y aquí aparecerán las canciones que más suenan."
+                                else -> "Esta lista está vacía."
+                            },
                         )
                     }
                 }
@@ -299,6 +307,10 @@ fun PlaylistDetailScreen(collection: Collection, actions: AppActions, contentPad
                             songs.getOrNull(index + delta)?.let { target -> LibraryStore.moveInPlaylist(id, song.id, target.id) }
                         }
                     },
+                    detail = if (collection is Collection.MostPlayed) {
+                        val n = LibraryStore.playCounts[song.id] ?: 0
+                        if (n == 1) "1 reproducción" else "$n reproducciones"
+                    } else null,
                     onClick = { PlayerController.play(songs, index) },
                     onMore = { actions.songOptions(song, playlistId) },
                 )

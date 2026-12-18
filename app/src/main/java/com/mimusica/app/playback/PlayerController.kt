@@ -96,6 +96,9 @@ object PlayerController {
         override fun onEvents(player: Player, events: Player.Events) = sync(player)
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val playing = controller?.isPlaying == true
+            updateListening(playing) // cierra la cuenta de la canción anterior
+            startListening(mediaItem?.mediaId?.toLongOrNull(), playing)
             mediaItem?.mediaId?.toLongOrNull()?.let { LibraryStore.addRecent(it) }
             // La canción terminó sola (no fue un salto del usuario): si había que parar al final, se pausa.
             val ended =
@@ -109,6 +112,7 @@ object PlayerController {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            updateListening(isPlaying)
             if (!isPlaying) saveSession()
         }
 
@@ -138,6 +142,7 @@ object PlayerController {
             // Primero se guarda en `controller`: lo pendiente (play, restaurar sesión) lo necesita.
             controller = c
             c.addListener(listener)
+            startListening(c.currentMediaItem?.mediaId?.toLongOrNull(), c.isPlaying)
             sync(c)
             pendingPlay?.let { play -> pendingPlay = null; play() }
         }, ContextCompat.getMainExecutor(context))
@@ -169,6 +174,39 @@ object PlayerController {
         controller?.let {
             positionMs = it.currentPosition.coerceAtLeast(0)
             durationMs = it.duration.coerceAtLeast(0)
+            updateListening(it.isPlaying)
+        }
+    }
+
+    // ---------- Conteo de reproducciones ----------
+    // Una canción cuenta como escuchada a los 30 segundos o a la mitad (lo que llegue antes),
+    // así las que se saltan enseguida no suben en "Tus más escuchadas". Se mide tiempo real
+    // sonando: adelantar la barra no suma.
+
+    private var listenSongId: Long? = null
+    private var listenedMs = 0L
+    private var playingSince: Long? = null
+    private var listenCounted = false
+
+    private fun startListening(id: Long?, playing: Boolean) {
+        listenSongId = id
+        listenedMs = 0L
+        listenCounted = false
+        playingSince = if (playing) SystemClock.elapsedRealtime() else null
+    }
+
+    /** Suma el tiempo que lleva sonando y, si ya alcanzó el mínimo, cuenta la reproducción una sola vez. */
+    private fun updateListening(playing: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        playingSince?.let { listenedMs += now - it }
+        playingSince = if (playing) now else null
+        val id = listenSongId ?: return
+        if (listenCounted) return
+        val duration = MusicRepository.song(id)?.durationMs ?: 0L
+        val needed = if (duration > 0) minOf(30_000L, duration / 2) else 30_000L
+        if (listenedMs >= needed) {
+            LibraryStore.addPlay(id)
+            listenCounted = true
         }
     }
 
