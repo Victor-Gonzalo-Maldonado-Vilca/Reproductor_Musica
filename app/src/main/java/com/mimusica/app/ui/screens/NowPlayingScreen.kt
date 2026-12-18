@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -238,6 +239,15 @@ fun NowPlayingScreen(actions: AppActions) {
                 WaveBars(Modifier.size(20.dp), Brush.linearGradient(listOf(Nocturne.Cyan, Nocturne.Cyan)))
                 Spacer(Modifier.width(10.dp))
                 Text(song.format, color = Nocturne.TextSecondary, fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                // Solo aparece con una velocidad distinta de la normal; tocarlo la devuelve a 1x.
+                val speed = PlayerController.speed
+                if (speed != 1f) {
+                    FooterButton(
+                        Icons.Rounded.Speed, if (speed % 1 == 0f) "${speed.toInt()}x" else "${speed}x",
+                        active = true,
+                    ) { PlayerController.updateSpeed(1f) }
+                    Spacer(Modifier.width(6.dp))
+                }
                 FooterButton(
                     Icons.Rounded.Bedtime, sleepLabel(),
                     active = PlayerController.sleepTimerActive,
