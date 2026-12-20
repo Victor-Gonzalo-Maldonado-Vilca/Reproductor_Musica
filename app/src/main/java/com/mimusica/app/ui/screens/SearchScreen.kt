@@ -51,7 +51,9 @@ fun SearchScreen(actions: AppActions, contentPadding: PaddingValues) {
     var query by rememberSaveable { mutableStateOf("") }
     val q = query.trim().norm()
     val all = MusicRepository.songs
-    val songs: List<Song> = if (q.isEmpty()) all.sortedBy { it.title.lowercase() }
+    // Toda la biblioteca en orden alfabético: es la cola al tocar una canción, haya búsqueda o no.
+    val library = all.sortedBy { it.title.lowercase() }
+    val songs: List<Song> = if (q.isEmpty()) library
     else all.filter { it.title.norm().contains(q) || it.artist.norm().contains(q) || it.album.norm().contains(q) }
     val artists = if (q.isEmpty()) emptyList() else MusicRepository.artists.filter { it.name.norm().contains(q) }.take(8)
     val albums = if (q.isEmpty()) emptyList() else MusicRepository.albums.filter { it.title.norm().contains(q) }.take(8)
@@ -119,7 +121,8 @@ fun SearchScreen(actions: AppActions, contentPadding: PaddingValues) {
                 s, number = null,
                 isCurrent = PlayerController.currentSongId == s.id,
                 isPlaying = PlayerController.isPlaying,
-                onClick = { PlayerController.play(songs, songs.indexOf(s)) },
+                // La búsqueda solo sirve para encontrar la canción; después sigue el resto de la música.
+                onClick = { PlayerController.play(library, library.indexOf(s)) },
                 onMore = { actions.songOptions(s, null) },
             )
         }
