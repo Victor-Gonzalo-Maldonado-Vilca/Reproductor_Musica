@@ -1,5 +1,21 @@
 package com.mimusica.app.ui
 
+import android.Manifest
+import android.app.Activity
+import android.app.RecoverableSecurityException
+import android.content.IntentSender
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.mimusica.app.data.SongFiles
+import com.mimusica.app.ui.screens.EditSongDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
@@ -101,6 +117,8 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
     var deleting by remember { mutableStateOf<Long?>(null) }
     var news by remember { mutableStateOf<List<Song>?>(null) }
     var showSpeed by remember { mutableStateOf(false) }
+    var editingSong by remember { mutableStateOf<Song?>(null) }
+    var deletingSong by remember { mutableStateOf<Song?>(null) }
 
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -142,6 +160,65 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
                 }
             },
         )
+    }
+
+    // ---------- Permiso para modificar archivos de música ----------
+    val context = LocalContext.current
+    // Lo que hay que hacer cuando el usuario acepte la ventana de permiso de Android.
+    var afterGrant by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val grantLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        val next = afterGrant
+        afterGrant = null
+        if (r.resultCode == Activity.RESULT_OK) next?.invoke()
+    }
+    val legacyLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val next = afterGrant
+        afterGrant = null
+        if (ok) next?.invoke() else notify("Sin permiso para modificar archivos", Icons.Rounded.Block)
+    }
+
+    fun askGrant(sender: IntentSender, then: () -> Unit) {
+        afterGrant = then
+        grantLauncher.launch(IntentSenderRequest.Builder(sender).build())
+    }
+
+    /**
+     * Ejecuta [block] cuando hay permiso para modificar el archivo de una canción, pidiéndolo
+     * de la forma que toque según la versión de Android (ver SongFiles).
+     */
+    fun withFileAccess(request: IntentSender?, block: suspend () -> Unit) {
+        fun run() {
+            scope.launch {
+                try {
+                    block()
+                } catch (e: SecurityException) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && e is RecoverableSecurityException) {
+                        askGrant(e.userAction.actionIntent.intentSender) { run() } // Android 10
+                    } else {
+                        notify("Sin permiso para modificar el archivo", Icons.Rounded.Block)
+                    }
+                } catch (e: Exception) {
+                    notify("No se pudo modificar este archivo", Icons.Rounded.Block)
+                }
+            }
+        }
+        when {
+            request != null -> askGrant(request) { run() } // Android 11+
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> run()
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED -> run()
+            else -> {
+                afterGrant = { run() }
+                legacyLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
+        }
+    }
+
+    fun deleteSong(song: Song) = withFileAccess(SongFiles.deleteRequest(context, song)) {
+        // En Android 11+ la ventana del sistema ya lo borró.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) SongFiles.delete(context, song)
+        PlayerController.removeSong(song.id)
+        onRescan { notify("Canción eliminada del dispositivo", Icons.Rounded.DeleteOutline) }
     }
 
     BackHandler(enabled = nowPlaying || stack.isNotEmpty() || tab != Tab.Home) { actions.back() }
@@ -231,6 +308,12 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
             },
             onAddToPlaylist = { songMenu = null; addToPlaylist = listOf(m.song.id) },
             onSpeed = { songMenu = null; showSpeed = true },
+            onEdit = { songMenu = null; editingSong = m.song },
+            onDelete = {
+                songMenu = null
+                // Desde Android 11 confirma la propia ventana del sistema; antes, la nuestra.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) deleteSong(m.song) else deletingSong = m.song
+            },
             onRemoveFromPlaylist = {
                 m.playlistId?.let {
                     LibraryStore.removeFromPlaylist(
@@ -250,6 +333,26 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
     }
     if (showSpeed) {
         SpeedSheet(onDismiss = { showSpeed = false })
+    }
+    editingSong?.let { song ->
+        EditSongDialog(song, onDismiss = { editingSong = null }) { title, artist, album ->
+            editingSong = null
+            withFileAccess(SongFiles.writeRequest(context, song)) {
+                SongFiles.writeTags(context, song, title, artist, album)
+                onRescan { notify("Información actualizada", Icons.Rounded.Edit) }
+            }
+        }
+    }
+    deletingSong?.let { song ->
+        ConfirmDialog(
+            "¿Eliminar del dispositivo?",
+            "Se borrará el archivo de \"${song.title}\" del teléfono. No se puede deshacer.",
+            "Eliminar",
+            onDismiss = { deletingSong = null },
+        ) {
+            deletingSong = null
+            deleteSong(song)
+        }
     }
 
     addingSongsTo?.let { id ->

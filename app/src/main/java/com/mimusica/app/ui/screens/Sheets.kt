@@ -37,6 +37,8 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -98,10 +100,10 @@ fun SongOptionsSheet(
     onAddToQueue: () -> Unit,
     onSpeed: () -> Unit,
     onAddToPlaylist: () -> Unit,
-
     onRemoveFromPlaylist: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
     onOpen: (Collection) -> Unit,
-
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Nocturne.Surface) {
         Column(
@@ -152,6 +154,10 @@ fun SongOptionsSheet(
             SheetRow(Icons.Rounded.Speed, "Velocidad") {
                 onSpeed()
             }
+            // Los audios de WhatsApp (.opus) no tienen etiquetas que editar.
+            if (!song.isWhatsApp) {
+                SheetRow(Icons.Rounded.Edit, "Editar información") { onEdit() }
+            }
             if (fromPlaylistId != null) {
                 SheetRow(
                     Icons.Rounded.RemoveCircleOutline,
@@ -174,6 +180,9 @@ fun SongOptionsSheet(
                     Icons.Rounded.Person, "Ir al artista"
                 ) { onOpen(Collection.ArtistOf(song.artist)); onDismiss() }
             }
+            SheetRow(
+                Icons.Rounded.DeleteOutline, "Eliminar del dispositivo", tint = Color(0xFFFF8A9A),
+            ) { onDelete() }
         }
     }
 }
@@ -636,6 +645,59 @@ fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onConfirm:
                     "Cancelar", color = Nocturne.TextSecondary
                 )
             }
+        },
+    )
+}
+
+/** Editar título, artista y álbum de una canción (se guardan dentro del archivo). */
+@Composable
+fun EditSongDialog(song: Song, onDismiss: () -> Unit, onSave: (title: String, artist: String, album: String) -> Unit) {
+    // Los textos de relleno ("Artista desconocido"...) no son datos reales: se empieza vacío.
+    var title by remember { mutableStateOf(song.title) }
+    var artist by remember { mutableStateOf(if (song.artist == "Artista desconocido") "" else song.artist) }
+    var album by remember { mutableStateOf(if (song.album == "Álbum desconocido") "" else song.album) }
+    val colors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = Nocturne.Purple,
+        unfocusedBorderColor = Nocturne.SurfaceHigher,
+        focusedTextColor = Nocturne.TextPrimary,
+        unfocusedTextColor = Nocturne.TextPrimary,
+        focusedLabelColor = Nocturne.Cyan,
+        unfocusedLabelColor = Nocturne.TextSecondary,
+        cursorColor = Nocturne.Cyan,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Nocturne.Surface,
+        title = { Text("Editar información", color = Nocturne.TextPrimary) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(
+                    Triple("Título", title) { v: String -> title = v },
+                    Triple("Artista", artist) { v: String -> artist = v },
+                    Triple("Álbum", album) { v: String -> album = v },
+                ).forEach { (label, value, onChange) ->
+                    OutlinedTextField(
+                        value = value,
+                        onValueChange = { onChange(it.take(120)) },
+                        label = { Text(label) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = colors,
+                    )
+                }
+                Text(
+                    "Se guarda dentro del archivo, así que también se verá en otras apps.",
+                    color = Nocturne.TextMuted, fontSize = 13.sp,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(title, artist, album) }, enabled = title.isNotBlank()) {
+                Text("Guardar", color = if (title.isNotBlank()) Nocturne.Cyan else Nocturne.TextMuted)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar", color = Nocturne.TextSecondary) }
         },
     )
 }

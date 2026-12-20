@@ -258,6 +258,14 @@ object PlayerController {
         c.addMediaItem(song.toMediaItem())
     }
 
+    /** Quita de la cola todas las apariciones de una canción (por ejemplo, porque se borró). */
+    fun removeSong(id: Long) {
+        val c = controller ?: return
+        for (i in c.mediaItemCount - 1 downTo 0) {
+            if (c.getMediaItemAt(i).mediaId == id.toString()) c.removeMediaItem(i)
+        }
+    }
+
     fun togglePlay() {
         val c = controller ?: return
         if (c.isPlaying) c.pause() else {
