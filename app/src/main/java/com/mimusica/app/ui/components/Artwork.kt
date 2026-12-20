@@ -36,40 +36,69 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.absoluteValue
 
-private object ArtCache {
-    val images = LruCache<Long, ImageBitmap>(80)
+/**
+ * Carátulas ya cargadas, en memoria. El límite es en bytes (antes eran 80 imágenes de 512 px,
+ * hasta ~80 MB de RAM). Al salir de la app se vacía (MainActivity.onTrimMemory).
+ */
+object ArtCache {
+    private val maxBytes = (Runtime.getRuntime().maxMemory() / 8).coerceAtMost(24L * 1024 * 1024).toInt()
+    val images = object : LruCache<String, ImageBitmap>(maxBytes) {
+        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+    }
+    /** Álbumes sin imagen: no se vuelve a intentar leerlos. */
     val missing = mutableSetOf<Long>()
+
+    /** Tras volver a escanear: puede haber carátulas nuevas o canciones que ya no existen. */
+    fun clear() {
+        images.evictAll()
+        missing.clear()
+    }
 }
 
-private fun loadArt(context: Context, song: Song): ImageBitmap? = runCatching {
+// Las filas y la barra inferior son pequeñas: con 200 px sobra y ocupa ~6 veces menos que 512.
+private const val SMALL_PX = 200
+private const val LARGE_PX = 512
+
+private fun loadArt(context: Context, song: Song, px: Int): ImageBitmap? = runCatching {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        context.contentResolver.loadThumbnail(song.uri, Size(512, 512), null).asImageBitmap()
+        context.contentResolver.loadThumbnail(song.uri, Size(px, px), null).asImageBitmap()
     } else {
         val r = MediaMetadataRetriever()
         try {
             r.setDataSource(context, song.uri)
-            r.embeddedPicture?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+            val bytes = r.embeddedPicture ?: return@runCatching null
+            // Se reduce al decodificar: una portada de 3000 px a tamaño completo ocuparía ~36 MB.
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sample = 1
+            while (bounds.outWidth / (sample * 2) >= px && bounds.outHeight / (sample * 2) >= px) sample *= 2
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+                ?.asImageBitmap()
         } finally {
             r.release()
         }
     }
 }.getOrNull()
 
-/** Carátula del álbum de la canción (o null si el archivo no trae imagen). */
+/** Carátula del álbum de la canción (o null si el archivo no trae imagen). [small] para miniaturas. */
 @Composable
-fun rememberAlbumArt(song: Song?): ImageBitmap? {
+fun rememberAlbumArt(song: Song?, small: Boolean = false): ImageBitmap? {
     val context = LocalContext.current
-    val key = song?.albumId
-    val art by produceState(key?.let { ArtCache.images.get(it) }, key) {
-        if (song == null || key == null) {
+    val albumId = song?.albumId
+    val large = albumId?.let { "$it:L" }
+    val key = albumId?.let { if (small) "$it:S" else large }
+    // Si ya está la grande, sirve también para una miniatura.
+    fun cached() = large?.let { ArtCache.images.get(it) } ?: key?.let { ArtCache.images.get(it) }
+    val art by produceState(cached(), key) {
+        if (song == null || key == null || albumId == null) {
             value = null
             return@produceState
         }
-        value = ArtCache.images.get(key)
+        value = cached()
         if (value != null) return@produceState
-        if (key in ArtCache.missing) return@produceState
-        val loaded = withContext(Dispatchers.IO) { loadArt(context, song) }
-        if (loaded != null) ArtCache.images.put(key, loaded) else ArtCache.missing += key
+        if (albumId in ArtCache.missing) return@produceState
+        val loaded = withContext(Dispatchers.IO) { loadArt(context, song, if (small) SMALL_PX else LARGE_PX) }
+        if (loaded != null) ArtCache.images.put(key, loaded) else ArtCache.missing += albumId
         value = loaded
     }
     return art
@@ -93,7 +122,7 @@ fun Artwork(
     fallbackIcon: ImageVector = Icons.Rounded.GraphicEq,
     fallbackBrush: Brush? = null,
 ) {
-    val art = rememberAlbumArt(song)
+    val art = rememberAlbumArt(song, small = size <= 96.dp)
     Box(
         modifier
             .size(size)

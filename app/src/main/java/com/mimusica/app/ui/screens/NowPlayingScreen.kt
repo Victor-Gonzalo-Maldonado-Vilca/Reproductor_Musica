@@ -1,5 +1,6 @@
 package com.mimusica.app.ui.screens
 
+import com.mimusica.app.ui.components.WhileVisibleEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -302,7 +303,7 @@ private fun sleepLabel(): String {
     val endsAt = PlayerController.sleepEndsAt
     if (endsAt == null) return if (PlayerController.sleepAtEndOfSong) "Fin canción" else "Dormir"
     var now by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    LaunchedEffect(endsAt) {
+    WhileVisibleEffect(endsAt) {
         while (true) {
             now = android.os.SystemClock.elapsedRealtime()
             kotlinx.coroutines.delay(1000)

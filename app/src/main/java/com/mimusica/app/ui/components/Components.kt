@@ -362,7 +362,7 @@ fun MiniPlayer(
                 Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(Nocturne.Surface),
                 contentAlignment = Alignment.Center,
             ) {
-                val art = rememberAlbumArt(song)
+                val art = rememberAlbumArt(song, small = true)
                 if (art != null) Artwork(song, 46.dp, corner = 10.dp)
                 else WaveBars(Modifier.size(22.dp), Brush.linearGradient(listOf(Nocturne.Cyan, Nocturne.Cyan)))
             }

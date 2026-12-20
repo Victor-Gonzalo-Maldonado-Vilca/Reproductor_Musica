@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -91,8 +90,8 @@ fun AnimatedArtwork(
         animationSpec = tween(durationMillis = 800),
         label = "flotar",
     )
-    LaunchedEffect(playing, float) {
-        if (!playing || !float) return@LaunchedEffect
+    WhileVisibleEffect(playing, float) {
+        if (!playing || !float) return@WhileVisibleEffect
         while (true) {
             phase.animateTo(
                 targetValue = phase.value + 2f * PI.toFloat(),
@@ -102,9 +101,10 @@ fun AnimatedArtwork(
         }
     }
 
-    LaunchedEffect(playing, spin) {
+    // Fuera de la app el giro se detiene (no gasta CPU) y al volver sigue desde donde quedó.
+    WhileVisibleEffect(playing, spin) {
         // Sin música o sin el efecto, el disco se queda quieto en su ángulo actual.
-        if (!playing || !spin) return@LaunchedEffect
+        if (!playing || !spin) return@WhileVisibleEffect
         while (true) {
             rotation.animateTo(
                 targetValue = rotation.value + 360f,

@@ -1,6 +1,7 @@
 package com.mimusica.app
 
 import android.Manifest
+import android.content.ComponentCallbacks2
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -21,6 +22,7 @@ import com.mimusica.app.data.LibraryStore
 import com.mimusica.app.data.MusicRepository
 import com.mimusica.app.playback.PlayerController
 import com.mimusica.app.ui.NocturneApp
+import com.mimusica.app.ui.components.ArtCache
 import com.mimusica.app.ui.screens.PermissionScreen
 import com.mimusica.app.ui.theme.NocturneTheme
 import kotlinx.coroutines.launch
@@ -51,6 +53,7 @@ class MainActivity : ComponentActivity() {
                 // Vuelve a leer la música; onDone se llama cuando la carga terminó de verdad.
                 val rescan: (onDone: () -> Unit) -> Unit = { onDone ->
                     scope.launch {
+                        ArtCache.clear()
                         MusicRepository.load(this@MainActivity, LibraryStore.skipShortTracks)
                         onDone()
                     }
@@ -79,6 +82,13 @@ class MainActivity : ComponentActivity() {
 
     private fun hasAudioPermission() =
         ContextCompat.checkSelfPermission(this, audioPermission) == PackageManager.PERMISSION_GRANTED
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // La app dejó de verse (otra app o un juego al frente): se sueltan las carátulas para
+        // liberar RAM. Al volver se cargan de nuevo solo las que estén en pantalla.
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) ArtCache.images.evictAll()
+    }
 
     override fun onDestroy() {
         if (isFinishing) PlayerController.release()

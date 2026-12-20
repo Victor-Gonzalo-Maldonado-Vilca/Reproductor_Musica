@@ -1,5 +1,6 @@
 package com.mimusica.app.ui
 
+import com.mimusica.app.ui.components.WhileVisibleEffect
 import android.Manifest
 import android.app.Activity
 import android.app.RecoverableSecurityException
@@ -224,7 +225,9 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
     BackHandler(enabled = nowPlaying || stack.isNotEmpty() || tab != Tab.Home) { actions.back() }
 
     // Actualiza la barra de progreso mientras suena música.
-    LaunchedEffect(PlayerController.isPlaying) {
+    // Solo con la app en pantalla: en segundo plano nadie ve la barra (el conteo de
+    // reproducciones no depende de esto, se cierra al cambiar de canción o pausar).
+    WhileVisibleEffect(PlayerController.isPlaying) {
         while (PlayerController.isPlaying) {
             PlayerController.tick()
             delay(500)

@@ -1,5 +1,6 @@
 package com.mimusica.app.ui.screens
 
+import com.mimusica.app.ui.components.WhileVisibleEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -73,8 +74,8 @@ fun HomeScreen(actions: AppActions, contentPadding: PaddingValues) {
     }
     val name = LibraryStore.userName.trim().substringBefore(" ")
 
-    LaunchedEffect(Unit) {
-        while(true) {
+    WhileVisibleEffect {
+        while (true) {
             hour.value = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
             delay(60_000)
         }
