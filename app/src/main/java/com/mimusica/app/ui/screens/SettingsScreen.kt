@@ -58,6 +58,8 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
     var showPrivacy by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     val songs = MusicRepository.songs
+    var showArtwork by remember { mutableStateOf(false) }
+    if (showArtwork) ArtworkStyleSheet(onDismiss = { showArtwork = false })
 
     LazyColumn(contentPadding = contentPadding) {
         item {
@@ -97,28 +99,18 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
 
         item { Group("APARIENCIA") }
         item {
+            // Todo lo de la carátula vive en su propia hoja: Ajustes no crece al sumar efectos.
             val base = LibraryStore.artworkBase
+            val active = LibraryStore.artworkEffects.count { base in it.shapes }
             SettingRow(
-                Icons.Rounded.Album, "Estilo de carátula", base.label,
-                onClick = {
-                    val next = ArtworkBase.entries[(base.ordinal + 1) % ArtworkBase.entries.size]
-                    LibraryStore.setArtworkShape(next)
+                Icons.Rounded.Album, "Carátula",
+                "${base.label} • " + when (active) {
+                    0 -> "sin efectos"
+                    1 -> "1 efecto"
+                    else -> "$active efectos"
                 },
+                onClick = { showArtwork = true },
             )
-        }
-        // Solo los efectos que funcionan con la forma elegida (Portada o Vinilo).
-        items(ArtworkEffect.entries.filter { LibraryStore.artworkBase in it.shapes }, key = { it.name }) { effect ->
-            SettingRow(Icons.Rounded.AutoAwesome, effect.label, effect.description) {
-                Switch(
-                    checked = effect in LibraryStore.artworkEffects,
-                    onCheckedChange = { LibraryStore.toggleEffect(effect) },
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = Nocturne.Purple,
-                        checkedThumbColor = androidx.compose.ui.graphics.Color.White,
-                        uncheckedTrackColor = Nocturne.SurfaceHigher,
-                    ),
-                )
-            }
         }
 
         item { Group("REPRODUCCIÓN") }
