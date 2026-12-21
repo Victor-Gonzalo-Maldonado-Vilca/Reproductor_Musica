@@ -57,6 +57,9 @@ object DriveAccount {
     /** Nombre de la cuenta de Google (el último que se leyó al iniciar sesión). */
     var displayName: String? = null
         private set
+    /** El último acceso que entregó Google fue rechazado (401): hay que descartarlo y pedir uno nuevo. */
+    var tokenRejected = false
+        private set
     var busy by mutableStateOf(false)
     /** Por qué falló la última comprobación de administrador (para mostrarlo en pantalla). */
     var detail = ""
@@ -104,6 +107,11 @@ object DriveAccount {
         step(Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data))
     }.getOrElse { AuthStep.Failed("Se canceló el inicio de sesión") }
 
+    /** Quita del teléfono un acceso que Google ya no acepta, para que el próximo sea nuevo. */
+    suspend fun discardToken(context: Context, token: String) {
+        withContext(Dispatchers.IO) { runCatching { com.google.android.gms.auth.GoogleAuthUtil.clearToken(context, token) } }
+    }
+
     suspend fun startSignIn(context: Context): AuthStep = authorize(context, SCOPE_EMAIL, SCOPE_PROFILE)
     suspend fun startAdmin(context: Context): AuthStep = authorize(context, SCOPE_DRIVE)
 
@@ -120,14 +128,28 @@ object DriveAccount {
 
     /** Con el permiso de correo ya dado: averigua quién es y guarda la sesión. */
     suspend fun completeSignIn(token: String, updateName: Boolean = true): Boolean {
+        detail = ""
+        tokenRejected = false
         val info = withContext(Dispatchers.IO) {
             runCatching {
                 val c = URL("https://www.googleapis.com/oauth2/v3/userinfo").openConnection() as HttpURLConnection
                 c.setRequestProperty("Authorization", "Bearer $token")
-                try { JSONObject(c.inputStream.bufferedReader().readText()) } finally { c.disconnect() }
-            }.getOrNull()
+                try {
+                    if (c.responseCode == 200) JSONObject(c.inputStream.bufferedReader().readText())
+                    else {
+                        val body = c.errorStream?.bufferedReader()?.readText().orEmpty().replace(Regex("\\s+"), " ").take(160)
+                        detail = "Google respondió ${c.responseCode}: $body"
+                        if (c.responseCode == 401) tokenRejected = true
+                        null
+                    }
+                } finally { c.disconnect() }
+            }.getOrElse { e -> detail = "No se pudo consultar a Google: ${e.message}"; null }
         }
-        val mail = info?.optString("email")?.takeIf { it.isNotBlank() } ?: return false
+        val mail = info?.optString("email")?.takeIf { it.isNotBlank() }
+        if (mail == null) {
+            if (info != null && detail.isEmpty()) detail = "Google no devolvió el correo (permiso de correo no concedido)."
+            return false
+        }
         email = mail
         prefs.edit { putString("email", mail) }
         // El nombre de la cuenta pasa a ser tu nombre en la app (lo puedes cambiar después en Ajustes).
@@ -184,7 +206,21 @@ object DriveAccount {
         prefs.edit { putBoolean("admin", false) }
     }
 
-    fun signOut() {
+    /**
+     * Cierra la sesión y, con [context], también quita los permisos que Google tenía guardados para esta app.
+     * Así, al iniciar de nuevo, Google entrega un acceso nuevo (por ejemplo, tras cambiar el cliente en Google Cloud).
+     */
+    fun signOut(context: Context? = null) {
+        val mail = email
+        if (context != null && mail != null) {
+            runCatching {
+                val request = com.google.android.gms.auth.api.identity.RevokeAccessRequest.builder()
+                    .setAccount(android.accounts.Account(mail, "com.google"))
+                    .setScopes(listOf(Scope(SCOPE_EMAIL), Scope(SCOPE_PROFILE), Scope(SCOPE_DRIVE)))
+                    .build()
+                Identity.getAuthorizationClient(context).revokeAccess(request)
+            }
+        }
         CloudAccount.signOut()
         email = null
         adminMode = false

@@ -40,6 +40,15 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("14.5", "Acceso nuevo si el viejo ya no vale", listOf(
+        "Si Google entrega un acceso que ya no es válido (por ejemplo, tras cerrar sesión), la app lo descarta y pide uno nuevo sola.",
+    )),
+    Release("14.4", "Errores de cuenta más claros", listOf(
+        "Si no se puede leer tu correo al iniciar sesión, la app muestra el motivo que da Google.",
+    )),
+    Release("14.3", "Cerrar sesión de verdad", listOf(
+        "Cerrar sesión ahora también quita los permisos que Google tenía guardados para Nocturne, así al volver a entrar se pide un acceso nuevo.",
+    )),
     Release("14.2", "Cuenta de Nocturne, automática", listOf(
         "Si ya tenías la sesión de Google iniciada, la app entra sola a tu cuenta de Nocturne al abrirse, sin tener que cerrar sesión.",
         "Ajustes → Cuenta muestra \"Conectando…\" mientras lo hace, y el motivo si falla.",

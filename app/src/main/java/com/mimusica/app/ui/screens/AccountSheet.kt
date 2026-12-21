@@ -66,7 +66,7 @@ fun AccountSheet(onDismiss: () -> Unit) {
         returnedTick++
     }
 
-    suspend fun handle(step: AuthStep, admin: Boolean) {
+    suspend fun handle(step: AuthStep, admin: Boolean, retried: Boolean = false) {
         when (step) {
             is AuthStep.NeedsConsent -> {
                 pendingAdmin = admin
@@ -79,8 +79,14 @@ fun AccountSheet(onDismiss: () -> Unit) {
                     if (DriveAccount.completeAdmin(step.token)) "Modo administrador activado"
                     else "No se pudo activar el modo administrador. ${DriveAccount.detail}"
             } else {
-                DriveAccount.message =
-                    if (DriveAccount.completeSignIn(step.token)) "Sesión iniciada" else "No pudimos leer tu correo"
+                val ok = DriveAccount.completeSignIn(step.token)
+                if (!ok && DriveAccount.tokenRejected && !retried) {
+                    // Google entregó un acceso viejo que ya no vale: se descarta y se pide uno nuevo.
+                    DriveAccount.discardToken(context, step.token)
+                    handle(DriveAccount.startSignIn(context), admin = false, retried = true)
+                    return
+                }
+                DriveAccount.message = if (ok) "Sesión iniciada" else "No pudimos leer tu correo. ${DriveAccount.detail}"
             }
         }
         DriveAccount.busy = false
@@ -145,7 +151,7 @@ fun AccountSheet(onDismiss: () -> Unit) {
                         )
                     }
                     Spacer(Modifier.height(14.dp))
-                    AccountButton("Cerrar sesión", Nocturne.Danger) { DriveAccount.signOut(); DriveAccount.message = "" }
+                    AccountButton("Cerrar sesión", Nocturne.Danger) { DriveAccount.signOut(context); DriveAccount.message = "" }
                 }
             }
 
