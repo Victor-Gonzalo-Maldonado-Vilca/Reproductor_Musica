@@ -67,11 +67,7 @@ fun OnlineHeader(actions: AppActions) {
     val state = OnlineMusic.state
 
     // Al abrir la pestaña, si hace rato que no se lee la carpeta, se actualiza sola.
-    LaunchedEffect(OnlineMusic.folderId) {
-        if (OnlineMusic.folderId != null && System.currentTimeMillis() - OnlineMusic.lastSync > AUTO_REFRESH_MS) {
-            OnlineMusic.refresh()
-        }
-    }
+    LaunchedEffect(OnlineMusic.folderId) { OnlineMusic.refreshIfStale(AUTO_REFRESH_MS) }
 
     if (askLink) {
         NameDialog(

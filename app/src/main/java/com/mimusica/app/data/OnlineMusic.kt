@@ -68,10 +68,16 @@ object OnlineMusic {
     private val apiKey: String get() = BuildConfig.DRIVE_API_KEY
     val hasKey: Boolean get() = apiKey.isNotBlank()
 
+    /** Carpeta incluida en la app (DRIVE_FOLDER en drive.properties): enlace o id. */
+    private val builtInFolder: String? get() = parseFolderId(BuildConfig.DRIVE_FOLDER)
+
     fun init(context: Context) {
         if (::appContext.isInitialized) return
         appContext = context.applicationContext
+        // La carpeta elegida en la app; si no hay ninguna (app recién instalada u otro teléfono),
+        // la que venga en drive.properties, salvo que el usuario la haya desconectado a propósito.
         folderId = prefs.getString("folder", null)
+            ?: builtInFolder.takeUnless { prefs.getBoolean("disconnected", false) }
         lastSync = prefs.getLong("last_sync", 0L)
         songs = runCatching { readCatalog() }.getOrDefault(emptyList())
         state = idleState()
@@ -99,7 +105,7 @@ object OnlineMusic {
     fun setFolder(id: String) {
         if (id == folderId) return
         folderId = id
-        prefs.edit { putString("folder", id); remove("last_sync") }
+        prefs.edit { putString("folder", id); remove("last_sync"); remove("disconnected") }
         lastSync = 0L
         songs = emptyList()
         catalogFile.delete()
@@ -108,7 +114,7 @@ object OnlineMusic {
 
     fun forgetFolder() {
         folderId = null
-        prefs.edit { remove("folder"); remove("last_sync") }
+        prefs.edit { remove("folder"); remove("last_sync"); putBoolean("disconnected", true) }
         lastSync = 0L
         songs = emptyList()
         catalogFile.delete()
@@ -117,6 +123,11 @@ object OnlineMusic {
     }
 
     // ---------------- Leer la carpeta ----------------
+
+    /** Al abrir la app: si hace rato que no se lee la carpeta, se actualiza en segundo plano. */
+    suspend fun refreshIfStale(maxAgeMs: Long = 10 * 60_000L) {
+        if (folderId != null && System.currentTimeMillis() - lastSync > maxAgeMs) refresh()
+    }
 
     /** Vuelve a leer la carpeta (y sus subcarpetas) y luego completa título, artista y portada. */
     suspend fun refresh() {

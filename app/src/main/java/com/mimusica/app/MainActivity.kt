@@ -1,5 +1,7 @@
 package com.mimusica.app
 
+import com.mimusica.app.data.OnlineMusic
+
 import com.mimusica.app.ui.theme.ThemeMode
 import androidx.compose.ui.graphics.toArgb
 import android.graphics.drawable.ColorDrawable
@@ -83,6 +85,8 @@ class MainActivity : ComponentActivity() {
                         rescan {
                             PlayerController.restoreLastSession()
                         }
+                        // Música online: se pone al día sola, sin tener que abrir la pestaña.
+                        launch { OnlineMusic.refreshIfStale() }
                     }
                     WatchNewMusic(rescan)
                     NocturneApp(onRescan = rescan)
