@@ -96,12 +96,13 @@ object MusicRepository {
             val dataCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
             while (c.moveToNext()) {
                 val id = c.getLong(idCol)
-                val artist = c.getString(artistCol)
+                // TextFix arregla nombres mal guardados por otros programas ("serÃ¡" → "será").
+                val artist = TextFix.repair(c.getString(artistCol))
                 list += Song(
                     id = id,
-                    title = c.getString(titleCol) ?: "Sin título",
+                    title = TextFix.repair(c.getString(titleCol)) ?: "Sin título",
                     artist = if (artist.isNullOrBlank() || artist == "<unknown>") "Artista desconocido" else artist,
-                    album = c.getString(albumCol) ?: "Álbum desconocido",
+                    album = TextFix.repair(c.getString(albumCol)) ?: "Álbum desconocido",
                     albumId = c.getLong(albumIdCol),
                     durationMs = c.getLong(durCol),
                     dateAdded = c.getLong(dateCol),

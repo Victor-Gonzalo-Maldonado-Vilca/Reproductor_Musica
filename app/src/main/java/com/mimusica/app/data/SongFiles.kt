@@ -68,7 +68,8 @@ object SongFiles {
         val r = MediaMetadataRetriever()
         try {
             r.setDataSource(context, song.uri)
-            fun get(key: Int) = r.extractMetadata(key)?.trim().orEmpty()
+            // Al editar se ven los nombres ya reparados; al guardar quedan bien (en Unicode) dentro del archivo.
+            fun get(key: Int) = TextFix.repair(r.extractMetadata(key))?.trim().orEmpty()
             SongTags(
                 title = get(MediaMetadataRetriever.METADATA_KEY_TITLE).ifBlank { song.title },
                 artist = get(MediaMetadataRetriever.METADATA_KEY_ARTIST),
