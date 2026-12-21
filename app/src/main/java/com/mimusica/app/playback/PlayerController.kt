@@ -131,8 +131,12 @@ object PlayerController {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            errorMessage = if (currentSong?.isOnline == true) "No se pudo reproducir: revisa tu conexión a internet"
-            else "No se pudo reproducir esta canción"
+            errorMessage = when {
+                currentSong?.isOnline != true -> "No se pudo reproducir esta canción"
+                com.mimusica.app.data.OnlineStorage.networkBlocked() ->
+                    "Estás con datos y tienes \"Solo con Wi-Fi\": solo suena lo descargado o ya escuchado"
+                else -> "No se pudo reproducir: revisa tu conexión a internet"
+            }
             playbackErrors++
         }
 

@@ -75,6 +75,7 @@ object OnlineMusic {
     fun init(context: Context) {
         if (::appContext.isInitialized) return
         appContext = context.applicationContext
+        OnlineStorage.init(appContext)
         // La carpeta elegida en la app; si no hay ninguna (app recién instalada u otro teléfono),
         // la que venga en drive.properties, salvo que el usuario la haya desconectado a propósito.
         folderId = prefs.getString("folder", null)
@@ -334,7 +335,7 @@ object OnlineMusic {
      * Abre un archivo (o un pedazo, con [range]) probando la API y, si Google la bloqueó,
      * la dirección de repuesto. Si las dos están bloqueadas lanza [DriveBlocked].
      */
-    private fun openMedia(fileId: String, range: String?): HttpURLConnection {
+    internal fun openMedia(fileId: String, range: String?): HttpURLConnection {
         val urls = if (apiBlocked) listOf(backupStreamUrl(fileId)) else listOf(streamUrl(fileId), backupStreamUrl(fileId))
         for (url in urls) {
             val conn = open(url).apply {
@@ -350,7 +351,7 @@ object OnlineMusic {
         throw DriveBlocked()
     }
 
-    private class DriveBlocked : Exception()
+    internal class DriveBlocked : Exception()
 
     /**
      * Cabeceras que identifican a Nocturne ante Google: la clave está restringida a esta app

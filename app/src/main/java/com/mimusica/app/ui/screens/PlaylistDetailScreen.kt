@@ -35,6 +35,10 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
+import com.mimusica.app.data.OnlineStorage
+import com.mimusica.app.data.isOnline
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -246,6 +250,22 @@ fun PlaylistDetailScreen(collection: Collection, actions: AppActions, contentPad
                     when {
                         playlistId != null -> actions.addSongs(playlistId)
                         songs.isNotEmpty() -> actions.addToPlaylist(songs.map { it.id })
+                    }
+                }
+                // Álbum o artista online: bajar todo para escucharlo sin conexión.
+                if (songs.isNotEmpty() && songs.all { it.isOnline }) {
+                    val all = songs.all { OnlineStorage.isDownloaded(it) }
+                    val busy = songs.any { OnlineStorage.isQueued(it) }
+                    Spacer(Modifier.width(8.dp))
+                    CircleIconButton(
+                        if (all) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
+                        if (all) "Quitar descargas" else "Descargar todo", size = 48.dp,
+                        tint = if (all || busy) Nocturne.Cyan else Nocturne.TextPrimary,
+                    ) {
+                        if (all) {
+                            OnlineStorage.removeDownload(songs)
+                            actions.notify("Descargas quitadas", Icons.Rounded.Download)
+                        } else OnlineStorage.download(songs)
                     }
                 }
                 Spacer(Modifier.width(8.dp))

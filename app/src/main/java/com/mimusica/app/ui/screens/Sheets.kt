@@ -1,6 +1,11 @@
 package com.mimusica.app.ui.screens
 
 import com.mimusica.app.data.isOnline
+import com.mimusica.app.data.OnlineStorage
+import com.mimusica.app.data.driveId
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.rounded.Close
@@ -181,7 +186,24 @@ fun SongOptionsSheet(
 
             // ---------- Navegación ----------
             if (song.isOnline) {
-                // Online no tiene álbum ni artista armados en la biblioteca del teléfono.
+                // Descargar para escuchar sin conexión (o quitar la descarga).
+                when {
+                    OnlineStorage.isDownloaded(song) ->
+                        SheetRow(Icons.Rounded.DownloadDone, "Quitar descarga", tint = Nocturne.Cyan) {
+                            OnlineStorage.removeDownload(listOf(song)); onDismiss()
+                        }
+                    OnlineStorage.isQueued(song) -> {
+                        val pct = if (OnlineStorage.queue.firstOrNull() == song.driveId) " ${(OnlineStorage.progress * 100).toInt()}%" else ""
+                        SheetRow(Icons.Rounded.Close, "Descargando…$pct  (tocar para cancelar)") {
+                            OnlineStorage.cancelDownload(song); onDismiss()
+                        }
+                    }
+                    else -> SheetRow(Icons.Rounded.Download, "Descargar para escuchar sin conexión") {
+                        OnlineStorage.download(listOf(song)); onDismiss()
+                    }
+                }
+                SheetRow(Icons.Rounded.Album, "Ir al álbum") { onOpen(Collection.OnlineAlbum(song.album)); onDismiss() }
+                SheetRow(Icons.Rounded.Person, "Ir al artista") { onOpen(Collection.OnlineArtist(song.artist)); onDismiss() }
             } else if (song.isWhatsApp) {
                 // Los audios de WhatsApp no tienen álbum ni artista reales: llevamos a su sección.
                 SheetRow(Icons.Rounded.Share, "Ir a Audios de WhatsApp") { onOpen(Collection.WhatsApp); onDismiss() }

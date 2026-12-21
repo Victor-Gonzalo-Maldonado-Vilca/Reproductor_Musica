@@ -71,6 +71,7 @@ import com.mimusica.app.data.Collection
 import com.mimusica.app.data.LibraryStore
 import com.mimusica.app.data.OnlineMusic
 import com.mimusica.app.data.OnlineState
+import com.mimusica.app.data.OnlineStorage
 import com.mimusica.app.data.Song
 import com.mimusica.app.data.SortKey
 import com.mimusica.app.data.sortedForLibrary
@@ -105,11 +106,14 @@ fun OnlineScreen(actions: AppActions, contentPadding: PaddingValues) {
     var askLink by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
     var showSort by remember { mutableStateOf(false) }
+    var onlyDownloaded by rememberSaveable { mutableStateOf(false) }
 
     val state = OnlineMusic.state
     val all = OnlineMusic.songs
     val sort = LibraryStore.sortFor(SORT_KEY)
-    val sorted = all.sortedForLibrary(sort)
+    val sorted = all.sortedForLibrary(sort).let { list ->
+        if (onlyDownloaded) list.filter { OnlineStorage.isDownloaded(it) } else list
+    }
     val q = query.trim().norm()
 
     LaunchedEffect(OnlineMusic.folderId) { OnlineMusic.refreshIfStale(AUTO_REFRESH_MS) }
@@ -325,6 +329,16 @@ fun OnlineScreen(actions: AppActions, contentPadding: PaddingValues) {
                 }
             }
         }
+        // Filtro: todas o solo las que se pueden escuchar sin conexión.
+        item {
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip("Todas", !onlyDownloaded) { onlyDownloaded = false }
+                FilterChip("Descargadas  ${OnlineStorage.downloaded.size}", onlyDownloaded) { onlyDownloaded = true }
+            }
+        }
+        if (onlyDownloaded && sorted.isEmpty()) {
+            item { InfoCard("Aún no descargaste canciones. Toca ⋮ en una canción, o ⬇ en un artista o álbum.") }
+        }
         item {
             PlayAllRow(
                 sorted.size,
@@ -336,6 +350,20 @@ fun OnlineScreen(actions: AppActions, contentPadding: PaddingValues) {
             OnlineSongRow(s, actions) { PlayerController.play(sorted, sorted.indexOf(s)) }
         }
     }
+}
+
+@Composable
+private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        color = if (selected) Color.White else Nocturne.TextSecondary,
+        fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (selected) Nocturne.Purple else Nocturne.Surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
 }
 
 private fun count(n: Int) = if (n == 1) "1 canción" else "$n canciones"

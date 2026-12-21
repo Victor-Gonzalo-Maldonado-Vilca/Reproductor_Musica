@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Contrast
 import com.mimusica.app.ui.theme.ThemeMode
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,6 +84,7 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
     var showArtwork by remember { mutableStateOf(false) }
     var showChangelog by remember { mutableStateOf(false) }
     var showSound by remember { mutableStateOf(false) }
+    var showOnline by remember { mutableStateOf(false) }
 
     // ---------- Copia de seguridad ----------
     val context = LocalContext.current
@@ -137,6 +139,7 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
     if (showChangelog) ChangelogSheet(onDismiss = { showChangelog = false })
     if (showArtwork) ArtworkStyleSheet(onDismiss = { showArtwork = false })
     if (showSound) SoundSheet(onDismiss = { showSound = false })
+    if (showOnline) OnlineSettingsSheet(onDismiss = { showOnline = false })
 
     LazyColumn(contentPadding = contentPadding) {
         item {
@@ -195,6 +198,10 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
         item {
             // Ecualizador, crossfade y normalizar viven en su propia hoja.
             SettingRow(Icons.Rounded.Equalizer, "Sonido", soundSummary(), onClick = { showSound = true })
+        }
+        item {
+            // Solo con Wi-Fi, datos usados, caché y descargas de la música de Drive.
+            SettingRow(Icons.Rounded.Cloud, "Música online", onlineSummary(), onClick = { showOnline = true })
         }
         item {
             SettingRow(

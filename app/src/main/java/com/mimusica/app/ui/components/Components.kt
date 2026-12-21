@@ -1,6 +1,11 @@
 package com.mimusica.app.ui.components
 
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
+import com.mimusica.app.data.OnlineStorage
+import com.mimusica.app.data.driveId
+import com.mimusica.app.data.isOnline
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -308,6 +313,23 @@ fun SongRow(
                         color = Nocturne.TextSecondary, fontSize = 13.sp, maxLines = 1, softWrap = false,
                     )
                 }
+            }
+        }
+        // Canción online descargada (✓) o bajándose ahora (círculo de progreso).
+        if (song.isOnline) {
+            when {
+                OnlineStorage.isDownloaded(song) -> Icon(
+                    Icons.Rounded.DownloadDone, "Descargada", tint = Nocturne.Cyan,
+                    modifier = Modifier.padding(start = 6.dp).size(18.dp),
+                )
+                OnlineStorage.queue.firstOrNull() == song.driveId -> androidx.compose.material3.CircularProgressIndicator(
+                    progress = { OnlineStorage.progress }, color = Nocturne.Cyan, trackColor = Nocturne.SurfaceHigher,
+                    strokeWidth = 2.dp, modifier = Modifier.padding(start = 6.dp).size(16.dp),
+                )
+                OnlineStorage.isQueued(song) -> Icon(
+                    Icons.Rounded.Download, "En espera", tint = Nocturne.TextMuted,
+                    modifier = Modifier.padding(start = 6.dp).size(18.dp),
+                )
             }
         }
         Icon(

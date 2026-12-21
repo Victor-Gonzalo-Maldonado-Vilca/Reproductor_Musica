@@ -40,6 +40,13 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("10.0", "Online sin conexión", listOf(
+        "Descarga canciones, álbumes o artistas online para escucharlos sin internet (⋮ o botón ⬇).",
+        "Caché: lo que ya escuchaste se repite al instante, sin internet. Tamaño a elegir en Ajustes.",
+        "La siguiente canción online se va precargando: sin silencios entre canciones.",
+        "Ajustes → Música online: modo Solo con Wi-Fi y cuántos MB gastaste este mes.",
+        "Filtro \"Descargadas\" en la pestaña Online, y \"Ir al álbum / artista\" en canciones online.",
+    )),
     Release("9.1", "Online vuelve a sonar", listOf(
         "Si Google bloquea la descarga por un rato, Nocturne usa otra dirección de Drive y la canción suena igual.",
         "Los títulos y portadas se leen de a poco, sin saturar a Google, y se reintentan las que quedaron sin datos.",

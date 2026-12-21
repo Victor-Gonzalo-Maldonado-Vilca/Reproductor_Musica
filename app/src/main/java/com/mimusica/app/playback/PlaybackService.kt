@@ -46,6 +46,8 @@ class PlaybackService : MediaLibraryService() {
     private var sound: SoundEngine? = null
     private var crossfader: Crossfader? = null
     private val scope = MainScope()
+    private var preloader: Preloader? = null
+    private val preloadThread = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -161,6 +163,7 @@ class PlaybackService : MediaLibraryService() {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 updateButtons()
                 saveSession()
+                preloadNext(player)
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -169,6 +172,8 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                // Ya empezó la actual: se aprovecha para traer el comienzo de la que sigue.
+                if (playbackState == Player.STATE_READY) preloadNext(player)
                 // Las canciones online llegan sin duración exacta: se guarda la real al cargarlas.
                 if (playbackState == Player.STATE_READY) {
                     player.currentMediaItem?.mediaId?.toLongOrNull()?.let { OnlineMusic.updateDuration(it, player.duration) }
@@ -278,7 +283,24 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /**
+     * Si la siguiente canción es online, baja su comienzo a la caché mientras suena la actual:
+     * así arranca al instante, sin silencio entre canciones.
+     */
+    private fun preloadNext(player: Player) {
+        val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET } ?: return
+        val url = player.getMediaItemAt(next).localConfiguration?.uri?.toString() ?: return
+        if (url == lastPreloaded) return
+        lastPreloaded = url
+        val loader = preloader ?: Preloader(this).also { preloader = it }
+        loader.cancel()
+        preloadThread.execute { loader.preload(url, PRELOAD_BYTES) }
+    }
+    private var lastPreloaded: String? = null
+
     override fun onDestroy() {
+        preloader?.cancel()
+        preloadThread.shutdownNow()
         saveSession()
         NocturneWidget.stopped(this)
         scope.cancel()
@@ -296,5 +318,7 @@ class PlaybackService : MediaLibraryService() {
     private companion object {
         val FAVORITE = SessionCommand("com.mimusica.app.FAVORITE", Bundle.EMPTY)
         val SHUFFLE = SessionCommand("com.mimusica.app.SHUFFLE", Bundle.EMPTY)
+        /** Unos 40-60 segundos de un MP3 normal: alcanza para empezar sin esperar. */
+        const val PRELOAD_BYTES = 2L * 1024 * 1024
     }
 }

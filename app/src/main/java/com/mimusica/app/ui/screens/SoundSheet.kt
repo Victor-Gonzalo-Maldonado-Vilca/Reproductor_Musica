@@ -335,7 +335,7 @@ private fun NormalizeCard() {
 // ---------------- Piezas comunes ----------------
 
 @Composable
-private fun Card(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+internal fun Card(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -347,7 +347,7 @@ private fun Card(content: @Composable androidx.compose.foundation.layout.ColumnS
 }
 
 @Composable
-private fun CardHeader(icon: ImageVector, title: String, subtitle: String, trailing: @Composable () -> Unit) {
+internal fun CardHeader(icon: ImageVector, title: String, subtitle: String, trailing: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
@@ -369,7 +369,7 @@ private fun CardHeader(icon: ImageVector, title: String, subtitle: String, trail
 }
 
 @Composable
-private fun NocturneSwitch(checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+internal fun NocturneSwitch(checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Switch(
         checked = checked,
         onCheckedChange = onChange,
