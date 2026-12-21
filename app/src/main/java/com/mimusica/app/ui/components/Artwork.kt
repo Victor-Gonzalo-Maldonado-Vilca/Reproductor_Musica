@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -122,6 +124,9 @@ fun Artwork(
     fallbackIcon: ImageVector = Icons.Rounded.GraphicEq,
     fallbackBrush: Brush? = null,
     rankColors: Boolean = false,
+    /** Sin imagen, dibuja las barras del logo de Nocturne en vez de un ícono (con [logoCloud], con una nube). */
+    logo: Boolean = false,
+    logoCloud: Boolean = false,
 ) {
     val art = rememberAlbumArt(song)
     val tier = if (rankColors && song != null) CoverTiers.of(song.id) else CoverTier.Normal
@@ -145,7 +150,36 @@ fun Artwork(
             }
         } else {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.15f)))
-            Icon(fallbackIcon, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(size * 0.42f))
+            if (logo) LogoBars(size, logoCloud)
+            else Icon(fallbackIcon, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(size * 0.42f))
+        }
+    }
+}
+
+/** Las cinco barras del ícono de la app (mismas proporciones), en blanco sobre el degradado de la portada. */
+@Composable
+private fun LogoBars(size: Dp, cloud: Boolean) {
+    val heights = listOf(0.22f, 0.5f, 0.78f, 0.5f, 0.22f)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.layout.Row(
+            Modifier.offset(y = if (cloud) -(size * 0.06f) else 0.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(size * 0.035f),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            heights.forEach { h ->
+                Box(
+                    Modifier
+                        .size(width = size * 0.07f, height = size * 0.42f * h / 0.78f)
+                        .clip(RoundedCornerShape(size * 0.035f))
+                        .background(Color.White.copy(alpha = 0.92f)),
+                )
+            }
+        }
+        if (cloud) {
+            Icon(
+                Icons.Rounded.Cloud, null, tint = Color.White.copy(alpha = 0.92f),
+                modifier = Modifier.align(Alignment.BottomCenter).offset(y = -(size * 0.09f)).size(size * 0.2f),
+            )
         }
     }
 }

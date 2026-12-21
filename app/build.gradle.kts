@@ -21,8 +21,8 @@ android {
         applicationId = "com.mimusica.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 32
-        versionName = "10.2"
+        versionCode = 33
+        versionName = "11.0"
         buildConfigField("String", "DRIVE_API_KEY", "\"${driveProps.getProperty("DRIVE_API_KEY", "")}\"")
         // Carpeta de Drive que la app usa sola, sin pegar el enlace (opcional).
         buildConfigField("String", "DRIVE_FOLDER", "\"${driveProps.getProperty("DRIVE_FOLDER", "")}\"")

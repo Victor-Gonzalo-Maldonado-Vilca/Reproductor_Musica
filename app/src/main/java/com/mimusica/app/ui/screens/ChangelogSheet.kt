@@ -40,6 +40,12 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("11.0", "Tu historial por día", listOf(
+        "Nuevo \"Tu historial\" en Inicio: qué canciones escuchaste cada día, con el tiempo y las veces de cada una.",
+        "Toca una canción del día para seguir escuchando desde ahí; ⋮ abre sus opciones.",
+        "Las portadas sin imagen usan ahora las barras del logo de Nocturne; en tu nube, con una nube debajo.",
+        "El historial se llena desde que existen las estadísticas; lo anterior no se puede recuperar.",
+    )),
     Release("10.2", "Nombres limpios en tu nube", listOf(
         "Tus canciones online muestran título y artista corregidos, sin \"(Letra)\" ni \"[Official Video]\".",
         "Nuevo filtro \"Pendientes\" en Online: las canciones a las que les falta el artista.",

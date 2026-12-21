@@ -7,6 +7,7 @@ import com.mimusica.app.ui.screens.NewPlaylistDialog
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Favorite
 import com.mimusica.app.ui.screens.StatsScreen
+import com.mimusica.app.ui.screens.HistoryScreen
 import androidx.compose.material.icons.rounded.LibraryMusic
 import android.Manifest
 import android.app.Activity
@@ -106,6 +107,7 @@ class AppActions(
     val back: () -> Unit,
     val showNews: () -> Unit,
     val openStats: () -> Unit,
+    val openHistory: () -> Unit,
     /** Marca o quita Me gusta y lo avisa con un mensaje. */
     val toggleFavorite: (songId: Long) -> Unit,
 )
@@ -125,6 +127,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
     val stack = remember { mutableStateListOf<Collection>() }
     var nowPlaying by remember { mutableStateOf(false) }
     var stats by remember { mutableStateOf(false) }
+    var history by remember { mutableStateOf(false) }
 
     var songMenu by remember { mutableStateOf<SongMenu?>(null) }
     var addToPlaylist by remember { mutableStateOf<List<Long>?>(null) }
@@ -157,7 +160,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
             createPlaylist = { creating = true },
             renamePlaylist = { renaming = it },
             deletePlaylist = { deleting = it },
-            goToTab = { t -> stack.clear(); stats = false; nowPlaying = false; tab = t },
+            goToTab = { t -> stack.clear(); stats = false; history = false; nowPlaying = false; tab = t },
             message = { m -> notify(m, null) },
             notify = { m, icon -> notify(m, icon) },
             back = {
@@ -165,6 +168,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
                     nowPlaying -> nowPlaying = false
                     stack.isNotEmpty() -> stack.removeAt(stack.lastIndex)
                     stats -> stats = false
+                    history -> history = false
                     else -> tab = Tab.Home
                 }
             },
@@ -174,6 +178,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
                 else notify("Quitada de Me gusta", Icons.Rounded.FavoriteBorder)
             },
             openStats = { nowPlaying = false; stack.clear(); stats = true },
+            openHistory = { nowPlaying = false; stack.clear(); history = true },
             showNews = {
                 if (MusicRepository.newSongs.isEmpty()) {
                     notify("Estás al día: no hay novedades", Icons.Rounded.NotificationsNone)
@@ -273,7 +278,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
         lastNewCount = newCount
     }
 
-    BackHandler(enabled = nowPlaying || stack.isNotEmpty() || stats || tab != Tab.Home) { actions.back() }
+    BackHandler(enabled = nowPlaying || stack.isNotEmpty() || stats || history || tab != Tab.Home) { actions.back() }
 
     // Actualiza la barra de progreso mientras suena música.
     LaunchedEffect(PlayerController.isPlaying) {
@@ -302,6 +307,8 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
                         PlaylistDetailScreen(top, actions, padding)
                     } else if (stats) {
                         StatsScreen(actions, padding)
+                    } else if (history) {
+                        HistoryScreen(actions, padding)
                     } else when (tab) {
                         Tab.Home -> HomeScreen(actions, padding)
                         Tab.Search -> SearchScreen(actions, padding)

@@ -2,6 +2,7 @@ package com.mimusica.app.ui.screens
 
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.History
 import com.mimusica.app.data.ListenStats
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -208,6 +209,31 @@ fun HomeScreen(actions: AppActions, contentPadding: PaddingValues) {
             }
         }
 
+        item {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 16.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Nocturne.Surface)
+                    .clickable { actions.openHistory() }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Nocturne.PurpleDim),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.History, null, tint = Nocturne.Cyan, modifier = Modifier.size(22.dp)) }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Tu historial", color = Nocturne.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Qué escuchaste cada día", color = Nocturne.TextSecondary, fontSize = 13.sp)
+                }
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Nocturne.TextSecondary)
+            }
+        }
+
         if (recents.isNotEmpty()) {
             item { SectionTitle("Escuchado recientemente") }
             item {
@@ -298,7 +324,7 @@ private fun QuickTile(
 private fun SongCard(song: Song, cloud: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.width(150.dp).clickable(onClick = onClick)) {
         Box {
-            Artwork(song, 150.dp, corner = 14.dp, rankColors = true, fallbackIcon = if (cloud) Icons.Rounded.Cloud else Icons.Rounded.PlayArrow)
+            Artwork(song, 150.dp, corner = 14.dp, rankColors = true, logo = true, logoCloud = cloud)
             // Sello de la nube, para distinguirla de tu música del teléfono.
             if (cloud) {
                 Box(
