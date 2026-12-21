@@ -17,6 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.TagOptionSingleton
+import org.jaudiotagger.tag.id3.valuepair.TextEncoding
 import org.jaudiotagger.tag.images.AndroidArtwork
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -124,8 +125,17 @@ object SongFiles {
         withContext(Dispatchers.IO) {
             val ext = song.path.substringAfterLast('.', "").lowercase()
             require(ext.isNotBlank()) { "Formato desconocido" }
-            // Sin esto la librería intenta usar clases de imagen de Java de escritorio, que Android no tiene.
-            TagOptionSingleton.getInstance().isAndroid = true
+            TagOptionSingleton.getInstance().apply {
+                // Sin esto la librería intenta usar clases de imagen de Java de escritorio, que Android no tiene.
+                isAndroid = true
+                // Textos siempre en Unicode. Por defecto se guardan en ISO-8859-1 y, si llevan tildes o ñ,
+                // Android "adivina" otra codificación y muestra caracteres chinos/japoneses.
+                id3v23DefaultTextEncoding = TextEncoding.UTF_16 // ID3v2.3: UTF-16 con BOM
+                id3v24DefaultTextEncoding = TextEncoding.UTF_8
+                id3v24UnicodeTextEncoding = TextEncoding.UTF_8
+                // También se reescriben en Unicode los campos que ya estaban (artista, álbum...).
+                isResetTextEncodingForExistingFrames = true
+            }
             val tmp = File(context.cacheDir, "edit_${song.id}.$ext")
             try {
                 context.contentResolver.openInputStream(song.uri)!!.use { input ->

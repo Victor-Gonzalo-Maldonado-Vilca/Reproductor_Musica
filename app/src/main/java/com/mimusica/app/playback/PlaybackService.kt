@@ -41,6 +41,8 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         // El servicio puede arrancar sin la pantalla (por ejemplo, desde el panel): necesita los favoritos.
         LibraryStore.init(this)
+        // Notificación con el color de la app (Android 12 o anterior).
+        setMediaNotificationProvider(NocturneNotificationProvider(this))
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(
                 AudioAttributes.Builder()

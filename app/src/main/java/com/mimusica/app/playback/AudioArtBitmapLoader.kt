@@ -3,6 +3,11 @@ package com.mimusica.app.playback
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
@@ -37,7 +42,8 @@ class AudioArtBitmapLoader(private val context: Context) : BitmapLoader {
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
         if (uri.toString().startsWith(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI.toString())) {
-            executor.submit<Bitmap> { fromAudioFile(uri) ?: error("La canción no trae portada") }
+            // Sin portada: la de la marca, así el panel del sistema toma los colores de Nocturne.
+            executor.submit<Bitmap> { fromAudioFile(uri) ?: brandedCover }
         } else {
             fallback.loadBitmap(uri)
         }
@@ -62,9 +68,41 @@ class AudioArtBitmapLoader(private val context: Context) : BitmapLoader {
         }
     }.getOrNull()
 
+    /**
+     * Portada de Nocturne para canciones sin imagen: degradado morado → cian con las barras de
+     * onda, igual que en la app. Android 13+ pinta el panel con los colores de la portada, así que
+     * con esta imagen el panel queda con los colores de la app. Se dibuja una sola vez.
+     */
+    private val brandedCover: Bitmap by lazy {
+        val size = ART_PX.toFloat()
+        Bitmap.createBitmap(ART_PX, ART_PX, Bitmap.Config.ARGB_8888).also { bmp ->
+            val canvas = Canvas(bmp)
+            canvas.drawRect(0f, 0f, size, size, Paint().apply {
+                shader = LinearGradient(0f, 0f, size, size, PURPLE, CYAN, Shader.TileMode.CLAMP)
+            })
+            // Velo oscuro, como el de las portadas vacías dentro de la app.
+            canvas.drawRect(0f, 0f, size, size, Paint().apply { color = 0x26000000 })
+            // Barras de onda (las mismas proporciones que WaveBars).
+            val heights = floatArrayOf(0.35f, 0.65f, 1f, 0.65f, 0.35f)
+            val area = size * 0.42f
+            val gap = area / (heights.size * 2 - 1)
+            val left = (size - area) / 2
+            val bar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE6FFFFFF.toInt() }
+            heights.forEachIndexed { i, h ->
+                val barH = area * h
+                val x = left + i * gap * 2
+                val top = (size - barH) / 2
+                canvas.drawRoundRect(RectF(x, top, x + gap, top + barH), gap / 2, gap / 2, bar)
+            }
+        }
+    }
+
     fun release() = executor.shutdown()
 
-    private companion object {
-        const val ART_PX = 512
+    companion object {
+        private const val ART_PX = 512
+        /** Colores de la marca (Nocturne.Purple y Nocturne.Cyan del tema). */
+        const val PURPLE = 0xFF8B7CF6.toInt()
+        const val CYAN = 0xFF4FD8EE.toInt()
     }
 }
