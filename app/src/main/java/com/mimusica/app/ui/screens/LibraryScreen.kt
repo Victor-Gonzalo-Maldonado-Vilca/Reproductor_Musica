@@ -11,6 +11,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.remember
 import com.mimusica.app.data.sortedForLibrary
+import com.mimusica.app.data.isPendingLocal
+import androidx.compose.material.icons.rounded.Edit
 import com.mimusica.app.data.LibrarySort
 import com.mimusica.app.data.SortKey
 import com.mimusica.app.ui.components.isKnownHiRes
@@ -94,6 +96,8 @@ private enum class LibraryFilter(val label: String, val sorts: List<SortKey>) {
     Albums("Álbumes", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Count, SortKey.Plays)),
     Downloads("Descargas", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Duration, SortKey.Plays)),
     WhatsApp("WhatsApp", listOf(SortKey.Recent, SortKey.Name, SortKey.Duration)),
+    /** Canciones del teléfono sin artista; la pestaña solo aparece si hay alguna. */
+    Pending("Pendientes", listOf(SortKey.Recent, SortKey.Name, SortKey.Duration)),
 }
 
 /** Reproducciones sumadas de varias canciones (para ordenar álbumes y artistas). */
@@ -168,6 +172,7 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
         LibraryFilter.Songs -> songs
         LibraryFilter.Downloads -> songs.filter { it.isDownload }
         LibraryFilter.WhatsApp -> MusicRepository.whatsappAudios
+        LibraryFilter.Pending -> songs.filter { it.isPendingLocal }
         else -> emptyList()
     }.sortedForLibrary(sort)
     LazyColumn(contentPadding = contentPadding) {
@@ -199,12 +204,14 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                LibraryFilter.entries.forEach { f ->
+                val pendingCount = songs.count { it.isPendingLocal }
+                LibraryFilter.entries.filter { it != LibraryFilter.Pending || pendingCount > 0 || filter == it }.forEach { f ->
                     NocturneChip(
-                        f.label, selected = f == filter,
+                        if (f == LibraryFilter.Pending) "Pendientes  $pendingCount" else f.label, selected = f == filter,
                         leading = when (f) {
                             LibraryFilter.WhatsApp -> Icons.Rounded.Share
                             LibraryFilter.Downloads -> Icons.Rounded.DownloadForOffline
+                            LibraryFilter.Pending -> Icons.Rounded.Edit
                             else -> null
                         }
 
@@ -231,7 +238,7 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
                 Spacer(Modifier.weight(1f))
                 // La cuadrícula es para playlists, álbumes y artistas; las canciones van siempre en lista.
                 if (songList.isEmpty() && filter != LibraryFilter.Songs && filter != LibraryFilter.Downloads &&
-                    filter != LibraryFilter.WhatsApp
+                    filter != LibraryFilter.WhatsApp && filter != LibraryFilter.Pending
                 ) {
                     Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Nocturne.Surface).padding(3.dp)) {
                         ViewToggle(Icons.AutoMirrored.Rounded.ViewList, "Lista", !grid) { grid = false }
@@ -243,12 +250,13 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
 
         when {
             !MusicRepository.loaded -> item { InfoCard("Buscando música en tu teléfono…") }
-            filter == LibraryFilter.Songs || filter == LibraryFilter.Downloads || filter == LibraryFilter.WhatsApp -> {
+            filter == LibraryFilter.Songs || filter == LibraryFilter.Downloads || filter == LibraryFilter.WhatsApp || filter == LibraryFilter.Pending -> {
                 if (songList.isEmpty()) item {
                     InfoCard(
                         when (filter) {
                             LibraryFilter.Downloads -> "No hay canciones en la carpeta Descargas."
                             LibraryFilter.WhatsApp -> "No hay audios en la carpeta de WhatsApp."
+                            LibraryFilter.Pending -> "Todas tus canciones ya tienen artista."
                             else -> "No encontramos canciones en tu teléfono."
                         },
                     )

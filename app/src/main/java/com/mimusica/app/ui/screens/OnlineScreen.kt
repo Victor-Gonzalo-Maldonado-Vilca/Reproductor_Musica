@@ -116,6 +116,8 @@ fun OnlineScreen(actions: AppActions, contentPadding: PaddingValues) {
     // Filtro de "Todas las canciones": 0 = todas, 1 = descargadas, 2 = pendientes (sin artista).
     var filter by rememberSaveable { mutableStateOf(0) }
 
+    // Si se desactiva el modo administrador estando en Pendientes, se vuelve a Todas.
+    LaunchedEffect(DriveAccount.adminMode) { if (!DriveAccount.adminMode && filter == 2) filter = 0 }
     val state = OnlineMusic.state
     val all = OnlineMusic.songs
     val sort = LibraryStore.sortFor(SORT_KEY)
@@ -350,7 +352,8 @@ fun OnlineScreen(actions: AppActions, contentPadding: PaddingValues) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip("Todas", filter == 0) { filter = 0 }
                 val pending = all.count { it.isPending }
-                if (pending > 0 || filter == 2) FilterChip("Pendientes  $pending", filter == 2) { filter = 2 }
+                // Solo el administrador ve los pendientes: es quien puede completarlos en Drive.
+                if (DriveAccount.adminMode && (pending > 0 || filter == 2)) FilterChip("Pendientes  $pending", filter == 2) { filter = 2 }
             }
         }
         if (filter == 2) {

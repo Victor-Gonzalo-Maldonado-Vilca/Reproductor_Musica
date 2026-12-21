@@ -40,6 +40,10 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("13.1", "Pendientes, donde corresponde", listOf(
+        "Biblioteca: nueva pestaña \"Pendientes\" con las canciones del teléfono que no tienen artista. Solo aparece si hay alguna.",
+        "Online: \"Pendientes\" ahora solo lo ve el administrador, que es quien puede completarlas en Drive.",
+    )),
     Release("13.0", "Elige tu color", listOf(
         "Ajustes → Apariencia → Color de acento: 6 combinaciones (Nocturne, Atardecer, Océano, Bosque, Rubí y Lavanda).",
         "Cambia botones, barras de progreso, íconos y tarjetas destacadas, en modo claro y oscuro. Los colores del Top 50 no cambian.",

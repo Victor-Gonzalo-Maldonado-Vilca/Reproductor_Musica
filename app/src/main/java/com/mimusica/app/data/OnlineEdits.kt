@@ -10,6 +10,9 @@ const val UNKNOWN_ARTIST = "Desconocido"
 /** Canción online a la que todavía le falta el artista (para el filtro "Pendientes"). */
 val Song.isPending: Boolean get() = isOnline && artist == UNKNOWN_ARTIST
 
+/** Canción del teléfono a la que todavía le falta el artista (para el filtro "Pendientes" de la Biblioteca). */
+val Song.isPendingLocal: Boolean get() = !isOnline && !isWhatsApp && artist == "Artista desconocido"
+
 /**
  * Nombres corregidos de la música online, sin tocar los archivos de Drive:
  * 1. Lo que edites en la app (⋮ → Editar información) manda siempre.
