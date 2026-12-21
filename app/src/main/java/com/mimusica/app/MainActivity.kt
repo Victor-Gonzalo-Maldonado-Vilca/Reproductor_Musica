@@ -54,6 +54,8 @@ class MainActivity : ComponentActivity() {
         LibraryStore.init(this)
         com.mimusica.app.data.DriveAccount.init(this)
         com.mimusica.app.data.CloudAccount.init(this)
+        com.mimusica.app.data.SongRefs.init(this)
+        com.mimusica.app.data.CloudSync.init(this)
 
         setContent {
             NocturneTheme(LibraryStore.themeMode, LibraryStore.accentTheme) {

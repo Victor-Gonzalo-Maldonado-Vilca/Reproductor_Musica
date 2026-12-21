@@ -216,6 +216,36 @@ object LibraryStore {
         if (rec != recents) { recents = rec; writeIds("recents", recents) }
     }
 
+    /** Cambia números de canciones (por ejemplo, de "fantasma" a la real) en Me gusta, recientes, escuchas y playlists. */
+    fun replaceIds(map: Map<Long, Long>) {
+        if (map.isEmpty()) return
+        val fav = favorites.map { map[it] ?: it }.distinct()
+        if (fav != favorites) { favorites = fav; writeIds("favorites", fav) }
+        val rec = recents.map { map[it] ?: it }.distinct()
+        if (rec != recents) { recents = rec; writeIds("recents", rec) }
+        var counts = playCounts
+        map.forEach { (from, to) ->
+            val n = counts[from] ?: return@forEach
+            counts = counts - from + (to to (counts[to] ?: 0) + n)
+        }
+        if (counts != playCounts) { playCounts = counts; savePlayCounts() }
+        val lists = playlists.map { p -> p.copy(songIds = p.songIds.map { map[it] ?: it }.distinct()) }
+        if (lists != playlists) { playlists = lists; savePlaylists() }
+    }
+
+    /** Aplica lo que resultó de juntar los datos de la nube con los de este teléfono. */
+    fun applyMerged(favs: List<Long>, rec: List<Long>, counts: Map<Long, Int>, lists: List<Playlist>) {
+        favorites = favs; writeIds("favorites", favs)
+        recents = rec; writeIds("recents", rec)
+        playCounts = counts; savePlayCounts()
+        playlists = lists; savePlaylists()
+    }
+
+    private fun savePlayCounts() {
+        // JSONObject necesita claves de texto: con claves Long la app se cerraría.
+        prefs.edit().putString("play_counts", JSONObject(playCounts.mapKeys { it.key.toString() }).toString()).apply()
+    }
+
     /** Ids de todas las canciones escuchadas, de la más a la menos reproducida. */
     fun mostPlayed(): List<Long> = playCounts.entries.sortedByDescending { it.value }.map { it.key }
 

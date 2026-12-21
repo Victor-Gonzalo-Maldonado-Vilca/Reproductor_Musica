@@ -40,6 +40,11 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("15.0", "Tus datos, en tu cuenta", listOf(
+        "Con tu cuenta de Nocturne conectada, tus Me gusta, playlists, escuchas y estadísticas por día se guardan en la nube y se actualizan solos.",
+        "En un teléfono nuevo, al iniciar sesión se juntan con lo que ya tengas, sin perder nada. También puedes usar Ajustes → Cuenta → Sincronizar ahora.",
+        "Si una canción de tus listas ya no está (la borraste o no existe en ese teléfono), aparece como \"Canción no encontrada\" con su título y artista. Si vuelve a aparecer, se reconecta sola.",
+    )),
     Release("14.5", "Acceso nuevo si el viejo ya no vale", listOf(
         "Si Google entrega un acceso que ya no es válido (por ejemplo, tras cerrar sesión), la app lo descarta y pide uno nuevo sola.",
     )),

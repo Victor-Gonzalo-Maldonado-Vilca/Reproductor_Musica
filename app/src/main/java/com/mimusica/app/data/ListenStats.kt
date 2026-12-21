@@ -93,6 +93,37 @@ object ListenStats {
         dirty = false
     }
 
+    /** Junta los días de la nube con los de este teléfono: de cada canción, el mayor tiempo y reproducciones. */
+    fun mergeDays(cloud: Map<Long, DayListen>) {
+        if (!::prefs.isInitialized) return
+        val merged = store.toMutableMap()
+        cloud.forEach { (day, c) ->
+            val l = merged[day]
+            merged[day] = if (l == null) c else DayListen(
+                ms = maxOf(l.ms, c.ms),
+                songMs = (l.songMs.keys + c.songMs.keys).associateWith { maxOf(l.songMs[it] ?: 0L, c.songMs[it] ?: 0L) },
+                plays = (l.plays.keys + c.plays.keys).associateWith { maxOf(l.plays[it] ?: 0, c.plays[it] ?: 0) },
+            )
+        }
+        store = merged
+        days = store
+        prefs.edit().putString("days", serialize(store)).apply()
+        dirty = false
+    }
+
+    /** Cambia números de canciones (fantasma → real) en todos los días. */
+    fun remapIds(map: Map<Long, Long>) {
+        if (!::prefs.isInitialized || map.isEmpty()) return
+        fun <T> Map<Long, T>.remap(sum: (T, T) -> T): Map<Long, T> {
+            val out = HashMap<Long, T>()
+            forEach { (id, v) -> val to = map[id] ?: id; out[to] = out[to]?.let { sum(it, v) } ?: v }
+            return out
+        }
+        store = store.mapValues { (_, d) -> DayListen(d.ms, d.songMs.remap { a, b -> a + b }, d.plays.remap { a, b -> a + b }) }
+        days = store
+        prefs.edit().putString("days", serialize(store)).apply()
+    }
+
     /** Días de [from] a [to] (inclusive). */
     fun range(from: Long, to: Long): List<DayListen> = days.filterKeys { it in from..to }.values.toList()
 

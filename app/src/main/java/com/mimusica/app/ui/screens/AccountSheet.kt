@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.mimusica.app.data.AccountRole
 import com.mimusica.app.data.AuthStep
 import com.mimusica.app.data.CloudAccount
+import com.mimusica.app.data.CloudSync
 import com.mimusica.app.data.DriveAccount
 import com.mimusica.app.ui.theme.Nocturne
 import kotlinx.coroutines.launch
@@ -152,6 +154,29 @@ fun AccountSheet(onDismiss: () -> Unit) {
                     }
                     Spacer(Modifier.height(14.dp))
                     AccountButton("Cerrar sesión", Nocturne.Danger) { DriveAccount.signOut(context); DriveAccount.message = "" }
+                }
+            }
+
+            if (email != null && CloudAccount.signedIn) {
+                Spacer(Modifier.height(12.dp))
+                Card {
+                    CardHeader(
+                        Icons.Rounded.CloudSync, "Tus datos en la nube",
+                        when {
+                            CloudSync.busy -> "Sincronizando…"
+                            CloudSync.error.isNotEmpty() -> "No se pudo sincronizar: ${CloudSync.error}"
+                            CloudSync.lastSync > 0 -> "Me gusta, playlists y estadísticas. Última vez: " +
+                                android.text.format.DateUtils.getRelativeTimeSpanString(CloudSync.lastSync, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS)
+                            else -> "Me gusta, playlists y estadísticas se guardan en tu cuenta."
+                        },
+                    ) {}
+                    Spacer(Modifier.height(14.dp))
+                    AccountButton(if (CloudSync.busy) "Sincronizando…" else "Sincronizar ahora", enabled = !CloudSync.busy) {
+                        scope.launch {
+                            val err = CloudSync.syncNow(context)
+                            DriveAccount.message = if (err == null) "Datos sincronizados" else ""
+                        }
+                    }
                 }
             }
 

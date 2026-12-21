@@ -9,6 +9,10 @@ import androidx.compose.material.icons.rounded.Favorite
 import com.mimusica.app.ui.screens.StatsScreen
 import com.mimusica.app.data.DriveAccount
 import com.mimusica.app.data.SongLinks
+import com.mimusica.app.data.CloudAccount
+import com.mimusica.app.data.CloudSync
+import com.mimusica.app.data.SongRefs
+import com.mimusica.app.data.ListenStats
 import com.mimusica.app.data.DriveAdmin
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.sp
@@ -273,6 +277,34 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
             notify(com.mimusica.app.data.OnlineStorage.notice, Icons.Rounded.Cloud)
         }
     }
+    // Datos en tu cuenta: la primera vez se juntan con los de la nube; después cada cambio se sube solo.
+    LaunchedEffect(CloudAccount.uid, MusicRepository.loaded) {
+        if (CloudAccount.signedIn && MusicRepository.loaded) CloudSync.firstSync(context)
+    }
+    // Se compara por identidad (barato): cada cambio crea una lista o mapa nuevo.
+    val syncSignature = listOf(LibraryStore.favorites, LibraryStore.playlists, LibraryStore.playCounts, ListenStats.days)
+        .map { System.identityHashCode(it) }
+    val currentSignature by androidx.compose.runtime.rememberUpdatedState(syncSignature)
+    LaunchedEffect(CloudAccount.uid) {
+        var last = currentSignature
+        while (CloudAccount.signedIn) {
+            kotlinx.coroutines.delay(90_000)
+            if (MusicRepository.loaded && currentSignature != last) {
+                val now = currentSignature
+                if (CloudSync.push(context) == null) last = now
+            }
+        }
+    }
+    // Fichas de las canciones (para "Canción no encontrada") y reconexión de las que vuelven a aparecer.
+    val libVersion = listOf(MusicRepository.songs, OnlineMusic.songs, LibraryStore.favorites, LibraryStore.playlists).map { System.identityHashCode(it) }
+    LaunchedEffect(libVersion, MusicRepository.loaded) {
+        if (MusicRepository.loaded) {
+            kotlinx.coroutines.delay(2_000)
+            SongRefs.resolveGhosts()
+            SongRefs.rememberCurrent()
+        }
+    }
+
     // Canciones repetidas entre la nube y el teléfono: se juntan sus escuchas y Me gusta en una sola.
     val linked = SongLinks.links
     LaunchedEffect(linked) { LibraryStore.mergeLinked(linked) }

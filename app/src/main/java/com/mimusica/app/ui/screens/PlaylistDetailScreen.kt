@@ -68,6 +68,9 @@ import com.mimusica.app.ui.AppActions
 import com.mimusica.app.data.Collection
 import com.mimusica.app.data.LibraryStore
 import com.mimusica.app.data.Song
+import com.mimusica.app.data.SongRef
+import com.mimusica.app.data.SongRefs
+import androidx.compose.material.icons.rounded.HelpOutline
 import com.mimusica.app.data.formatTotalDuration
 import com.mimusica.app.playback.PlayerController
 import com.mimusica.app.ui.components.Artwork
@@ -348,8 +351,49 @@ fun PlaylistDetailScreen(collection: Collection, actions: AppActions, contentPad
             }
         }
 
+        // ---------- Canciones no encontradas ----------
+        // Están en tu cuenta (Me gusta o playlist) pero ya no están aquí: se muestran en vez de desaparecer.
+        val missing = if (!com.mimusica.app.data.MusicRepository.loaded) emptyList() else {
+            SongRefs.version
+            val ids = when (collection) {
+                Collection.Favorites -> LibraryStore.favorites
+                is Collection.UserPlaylist -> LibraryStore.playlist(collection.id)?.songIds.orEmpty()
+                else -> emptyList()
+            }
+            ids.filter { com.mimusica.app.data.MusicRepository.song(it) == null }.mapNotNull { SongRefs.ref(it) }
+        }
+        if (missing.isNotEmpty()) {
+            item {
+                Text(
+                    if (missing.size == 1) "1 canción no encontrada" else "${missing.size} canciones no encontradas",
+                    color = Nocturne.TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 4.dp),
+                )
+            }
+            items(missing.size) { i -> MissingRow(missing[i]) }
+        }
+
         // ---------- Calidad de audio ----------
         item { QualityCard(PlayerController.currentSong ?: songs.firstOrNull()) }
+    }
+}
+
+/** Canción de tu cuenta que ya no está en este teléfono ni en tu nube. */
+@Composable
+private fun MissingRow(ref: SongRef) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.HelpOutline, null, tint = Nocturne.TextMuted, modifier = Modifier.size(28.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(ref.title, color = Nocturne.TextMuted, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                "${ref.artist}  •  Canción no encontrada", color = Nocturne.TextMuted, fontSize = 13.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

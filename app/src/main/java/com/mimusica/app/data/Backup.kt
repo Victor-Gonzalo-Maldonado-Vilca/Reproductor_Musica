@@ -44,7 +44,8 @@ object Backup {
         context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) }
     }
 
-    private fun build(context: Context): JSONObject {
+    /** [forCloud]: es la copia que va a tu cuenta; no lleva las letras importadas (pesan y son del teléfono). */
+    internal fun build(context: Context, forCloud: Boolean = false): JSONObject {
         val ids = mutableSetOf<Long>()
         ids += LibraryStore.favorites
         ids += LibraryStore.recents
@@ -55,7 +56,7 @@ object Backup {
 
         // Letras importadas (archivos .lrc de la app).
         val lyrics = JSONObject()
-        java.io.File(context.filesDir, "lyrics").listFiles()?.forEach { f ->
+        if (!forCloud) java.io.File(context.filesDir, "lyrics").listFiles()?.forEach { f ->
             val id = f.nameWithoutExtension.toLongOrNull() ?: return@forEach
             runCatching { lyrics.put(id.toString(), f.readText()) }
             ids += id
@@ -64,8 +65,10 @@ object Backup {
         // Ficha de cada canción mencionada (solo las que siguen en el teléfono se pueden describir).
         val songs = JSONObject()
         ids.forEach { id ->
-            val s = MusicRepository.song(id) ?: return@forEach
-            songs.put(id.toString(), JSONObject().put("t", s.title).put("a", s.artist).put("al", s.album).put("d", s.durationMs))
+            val s = MusicRepository.song(id)
+            if (s != null) songs.put(id.toString(), JSONObject().put("t", s.title).put("a", s.artist).put("al", s.album).put("d", s.durationMs))
+            // Las que ya no están aquí se describen con su ficha guardada (así no se pierden en la nube).
+            else SongRefs.ref(id)?.let { r -> songs.put(id.toString(), JSONObject().put("t", r.title).put("a", r.artist).put("al", r.album).put("d", r.durationMs)) }
         }
         // Álbumes fijados: también tienen número que cambia; se guardan por nombre y artista.
         val albums = JSONObject()
@@ -233,6 +236,67 @@ object Backup {
                 ?.let { result[k.toLongOrNull()] = it.id }
         }
         return result
+    }
+
+    // ---------------- Juntar con lo de la nube ----------------
+
+    /**
+     * Junta una copia de tu cuenta con lo de este teléfono sin perder nada: Me gusta y recientes se suman, las escuchas
+     * se quedan con el mayor valor y las playlists se unen por nombre de creación. Lo que no existe aquí queda como
+     * "Canción no encontrada" (ver [SongRefs]). Devuelve cuántas canciones no se encontraron.
+     */
+    suspend fun mergeCloud(o: JSONObject): Int = withContext(Dispatchers.Default) {
+        val fichas = o.optJSONObject("songs") ?: JSONObject()
+        val phone = matchSongs(fichas)
+        val online = OnlineMusic.songs
+        val map = HashMap<Long, Long>()
+        var ghosts = 0
+        fichas.keys().forEach { k ->
+            val old = k.toLong()
+            val s = fichas.getJSONObject(k)
+            val t = s.optString("t"); val a = s.optString("a")
+            val real = online.firstOrNull { it.id == old && norm(it.title) == norm(t) }?.id
+                ?: phone[old]
+                ?: online.firstOrNull { norm(it.title) == norm(t) && norm(it.artist) == norm(a) }?.id
+            val id = real ?: SongRefs.ghostId(a, t).also {
+                SongRefs.put(it, SongRef(t, a, s.optString("al"), s.optLong("d"))); ghosts++
+            }
+            map[old] = SongLinks.canonical(id)
+        }
+        fun newId(old: Long): Long? = map[old]
+
+        val favs = (LibraryStore.favorites + o.optJSONArray("favorites").longs().mapNotNull(::newId)).distinct()
+        val recents = (LibraryStore.recents + o.optJSONArray("recents").longs().mapNotNull(::newId)).distinct().take(50)
+        val counts = LibraryStore.playCounts.toMutableMap()
+        val cloudCounts = HashMap<Long, Int>()
+        o.optJSONObject("playCounts")?.let { pc ->
+            pc.keys().forEach { k -> newId(k.toLong())?.let { cloudCounts[it] = (cloudCounts[it] ?: 0) + pc.getInt(k) } }
+        }
+        cloudCounts.forEach { (id, n) -> counts[id] = maxOf(counts[id] ?: 0, n) }
+
+        val lists = LibraryStore.playlists.toMutableList()
+        o.optJSONArray("playlists")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val p = arr.getJSONObject(i)
+                val songs = p.optJSONArray("songs").longs().mapNotNull(::newId).distinct()
+                val id = p.optLong("id")
+                val at = lists.indexOfFirst { it.id == id }
+                if (at >= 0) lists[at] = lists[at].copy(songIds = (lists[at].songIds + songs).distinct())
+                else lists += Playlist(id, p.optString("name"), p.optLong("created"), songs)
+            }
+        }
+        val days = ListenStats.parse(o.optJSONObject("listenDays")?.toString() ?: "{}").mapValues { (_, d) ->
+            DayListen(
+                ms = d.ms,
+                songMs = d.songMs.entries.mapNotNull { (id, ms) -> newId(id)?.let { it to ms } }.toMap(),
+                plays = d.plays.entries.mapNotNull { (id, n) -> newId(id)?.let { it to n } }.toMap(),
+            )
+        }
+        withContext(Dispatchers.Main) {
+            LibraryStore.applyMerged(favs, recents, counts, lists)
+            ListenStats.mergeDays(days)
+        }
+        ghosts
     }
 
     /** Para comparar nombres: sin mayúsculas, tildes ni espacios de más. */
