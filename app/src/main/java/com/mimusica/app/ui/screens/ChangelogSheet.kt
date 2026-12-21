@@ -40,6 +40,11 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("15.1", "Estadísticas de toda la nube", listOf(
+        "Con el modo administrador: Ajustes → Cuenta → Estadísticas de la nube.",
+        "Muestra, sumado entre todas las cuentas y sin nombres: cuentas y activas, tiempo escuchado, canciones y artistas más escuchados (7 días, 30 días o todo) y las canciones de tu Drive que nadie ha escuchado.",
+        "Requiere que el administrador tenga permiso de lectura en las reglas de Firestore.",
+    )),
     Release("15.0", "Tus datos, en tu cuenta", listOf(
         "Con tu cuenta de Nocturne conectada, tus Me gusta, playlists, escuchas y estadísticas por día se guardan en la nube y se actualizan solos.",
         "En un teléfono nuevo, al iniciar sesión se juntan con lo que ya tengas, sin perder nada. También puedes usar Ajustes → Cuenta → Sincronizar ahora.",

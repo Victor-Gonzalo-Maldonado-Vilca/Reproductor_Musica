@@ -26,8 +26,8 @@ android {
         applicationId = "com.mimusica.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 50
-        versionName = "15.0"
+        versionCode = 51
+        versionName = "15.1"
         buildConfigField("String", "DRIVE_API_KEY", "\"${driveProps.getProperty("DRIVE_API_KEY", "")}\"")
         // Carpeta de Drive que la app usa sola, sin pegar el enlace (opcional).
         // Correos con rol de administrador, separados por coma (opcional). Drive sigue mandando: sin permiso de edición no se puede cambiar nada.

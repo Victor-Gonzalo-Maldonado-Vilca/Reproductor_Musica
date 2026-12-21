@@ -61,6 +61,7 @@ fun AccountSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pendingAdmin by remember { mutableStateOf(false) }
+    var showStats by remember { mutableStateOf(false) }
     var returned by remember { mutableStateOf<Intent?>(null) }
     var returnedTick by remember { mutableIntStateOf(0) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
@@ -108,6 +109,8 @@ fun AccountSheet(onDismiss: () -> Unit) {
             handle(if (admin) DriveAccount.startAdmin(context) else DriveAccount.startSignIn(context), admin)
         }
     }
+
+    if (showStats) AdminStatsSheet(onDismiss = { showStats = false })
 
     ModalBottomSheet(
         onDismissRequest = { DriveAccount.message = ""; onDismiss() },
@@ -189,6 +192,10 @@ fun AccountSheet(onDismiss: () -> Unit) {
                         else "Pide permiso de Drive para poder cambiar la carpeta",
                     ) {}
                     Spacer(Modifier.height(14.dp))
+                    if (DriveAccount.adminMode && CloudAccount.signedIn) {
+                        AccountButton("Estadísticas de la nube") { showStats = true }
+                        Spacer(Modifier.height(10.dp))
+                    }
                     if (DriveAccount.adminMode) AccountButton("Desactivar", Nocturne.Danger) { DriveAccount.disableAdmin() }
                     else AccountButton(if (DriveAccount.busy) "Conectando…" else "Activar modo administrador", enabled = !DriveAccount.busy) { start(true) }
                 }
