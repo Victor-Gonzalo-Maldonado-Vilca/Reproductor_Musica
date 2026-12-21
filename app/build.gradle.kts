@@ -21,8 +21,8 @@ android {
         applicationId = "com.mimusica.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 31
-        versionName = "10.1"
+        versionCode = 32
+        versionName = "10.2"
         buildConfigField("String", "DRIVE_API_KEY", "\"${driveProps.getProperty("DRIVE_API_KEY", "")}\"")
         // Carpeta de Drive que la app usa sola, sin pegar el enlace (opcional).
         buildConfigField("String", "DRIVE_FOLDER", "\"${driveProps.getProperty("DRIVE_FOLDER", "")}\"")
@@ -63,3 +63,14 @@ dependencies {
     implementation(libs.androidx.media3.datasource)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
+// Lista personal de correcciones de la música online (tools/correcciones-musica.csv, ignorada por git):
+// si existe, viaja dentro de la app como asset. Si no, la app funciona igual sin correcciones.
+val correctionsDir = layout.buildDirectory.dir("generated/onlineCorrections").get().asFile
+val copyOnlineCorrections by tasks.registering(Copy::class) {
+    from(rootProject.file("tools")) { include("correcciones-musica.csv") }
+    into(correctionsDir)
+    rename { "online_corrections.csv" }
+}
+android.sourceSets.getByName("main").assets.srcDir(correctionsDir)
+tasks.named("preBuild") { dependsOn(copyOnlineCorrections) }

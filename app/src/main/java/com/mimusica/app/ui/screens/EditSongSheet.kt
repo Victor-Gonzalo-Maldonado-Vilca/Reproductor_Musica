@@ -65,6 +65,8 @@ import androidx.compose.ui.unit.sp
 import com.mimusica.app.data.Song
 import com.mimusica.app.data.SongCover
 import com.mimusica.app.data.SongFiles
+import com.mimusica.app.data.UNKNOWN_ARTIST
+import com.mimusica.app.data.isOnline
 import com.mimusica.app.data.SongTags
 import com.mimusica.app.ui.components.Artwork
 import com.mimusica.app.ui.theme.Nocturne
@@ -89,6 +91,12 @@ fun EditSongSheet(song: Song, onDismiss: () -> Unit, onSave: (SongTags, SongCove
 
     // Se rellenan con lo que de verdad tiene el archivo (tarda unos milisegundos).
     LaunchedEffect(song.id) {
+        // Online: no hay archivo en el teléfono; se parte de lo que muestra la app.
+        if (song.isOnline) {
+            artist = song.artist.takeUnless { it == UNKNOWN_ARTIST }.orEmpty()
+            album = song.album
+            return@LaunchedEffect
+        }
         val tags = SongFiles.readTags(context, song)
         title = tags.title
         artist = tags.artist
@@ -186,7 +194,7 @@ fun EditSongSheet(song: Song, onDismiss: () -> Unit, onSave: (SongTags, SongCove
             Spacer(Modifier.height(14.dp))
             SectionLabel("ÁLBUM")
             EditField("Álbum", album, Icons.Rounded.Album) { album = it }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!song.isOnline) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 EditField("Género", genre, Icons.Rounded.Category, Modifier.weight(1f)) { genre = it }
                 EditField(
                     "Año", year, Icons.Rounded.CalendarMonth, Modifier.width(128.dp),
@@ -207,7 +215,8 @@ fun EditSongSheet(song: Song, onDismiss: () -> Unit, onSave: (SongTags, SongCove
                 Icon(Icons.Rounded.Info, null, tint = Nocturne.Cyan, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Los cambios se guardan dentro del archivo: también se verán en otras apps y en tu computadora.",
+                    if (song.isOnline) "Los cambios se guardan en Nocturne. El archivo de tu Drive no se modifica."
+                    else "Los cambios se guardan dentro del archivo: también se verán en otras apps y en tu computadora.",
                     color = Nocturne.TextSecondary, fontSize = 13.sp, lineHeight = 18.sp,
                 )
             }

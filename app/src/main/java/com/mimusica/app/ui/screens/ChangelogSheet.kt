@@ -40,6 +40,12 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("10.2", "Nombres limpios en tu nube", listOf(
+        "Tus canciones online muestran título y artista corregidos, sin \"(Letra)\" ni \"[Official Video]\".",
+        "Nuevo filtro \"Pendientes\" en Online: las canciones a las que les falta el artista.",
+        "⋮ → Editar información también en canciones online (título, artista, álbum y portada). Drive no se toca.",
+        "Si renombras o mueves un archivo en Drive, Nocturne lo reconoce y conserva su portada y duración.",
+    )),
     Release("10.1", "Tu nube en Inicio", listOf(
         "Inicio muestra \"Recién subidas a tu nube\" y \"Lo más escuchado en tu nube\", con un sello ☁️.",
         "Estadísticas: cuánto escuchas del teléfono y cuánto de tu nube.",

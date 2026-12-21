@@ -18,3 +18,9 @@
 /apks/
 /platform-tools-dl/
 /via-extract/
+
+# Lista personal de correcciones de la música online (tiene los ids de Drive)
+/tools/correcciones-musica.csv
+/tools/renombrado-deshacer.csv
+/tools/correcciones-telefono.csv
+/tools/respaldo-telefono/

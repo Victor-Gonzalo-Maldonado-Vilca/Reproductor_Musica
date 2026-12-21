@@ -25,6 +25,9 @@ import androidx.core.content.ContextCompat
 import com.mimusica.app.data.SongFiles
 import com.mimusica.app.ui.screens.EditSongSheet
 import com.mimusica.app.ui.components.forgetAlbumArt
+import com.mimusica.app.data.isOnline
+import com.mimusica.app.data.OnlineEdits
+import com.mimusica.app.data.OnlineMusic
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
@@ -391,6 +394,13 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
     editingSong?.let { song ->
         EditSongSheet(song, onDismiss = { editingSong = null }) { tags, cover ->
             editingSong = null
+            // Online: se guarda en la app; la portada nueva reemplaza la que se leyó de Drive.
+            if (song.isOnline) {
+                cover?.let { OnlineMusic.artFile(song.id).writeBytes(it.jpeg); forgetAlbumArt(song.albumId) }
+                OnlineEdits.save(song, tags.title, tags.artist, tags.album)
+                notify("Información actualizada", Icons.Rounded.Edit)
+                return@EditSongSheet
+            }
             withFileAccess(SongFiles.writeRequest(context, song)) {
                 SongFiles.writeTags(context, song, tags, cover)
                 // La portada en memoria es la vieja: se olvida para leer la nueva del archivo.

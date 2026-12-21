@@ -72,6 +72,7 @@ import com.mimusica.app.data.LibraryStore
 import com.mimusica.app.data.OnlineMusic
 import com.mimusica.app.data.OnlineState
 import com.mimusica.app.data.OnlineStorage
+import com.mimusica.app.data.isPending
 import com.mimusica.app.data.Song
 import com.mimusica.app.data.SortKey
 import com.mimusica.app.data.sortedForLibrary
@@ -106,13 +107,18 @@ fun OnlineScreen(actions: AppActions, contentPadding: PaddingValues) {
     var askLink by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
     var showSort by remember { mutableStateOf(false) }
-    var onlyDownloaded by rememberSaveable { mutableStateOf(false) }
+    // Filtro de "Todas las canciones": 0 = todas, 1 = descargadas, 2 = pendientes (sin artista).
+    var filter by rememberSaveable { mutableStateOf(0) }
 
     val state = OnlineMusic.state
     val all = OnlineMusic.songs
     val sort = LibraryStore.sortFor(SORT_KEY)
     val sorted = all.sortedForLibrary(sort).let { list ->
-        if (onlyDownloaded) list.filter { OnlineStorage.isDownloaded(it) } else list
+        when (filter) {
+            1 -> list.filter { OnlineStorage.isDownloaded(it) }
+            2 -> list.filter { it.isPending }
+            else -> list
+        }
     }
     val q = query.trim().norm()
 
@@ -332,12 +338,22 @@ fun OnlineScreen(actions: AppActions, contentPadding: PaddingValues) {
         // Filtro: todas o solo las que se pueden escuchar sin conexión.
         item {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip("Todas", !onlyDownloaded) { onlyDownloaded = false }
-                FilterChip("Descargadas  ${OnlineStorage.downloaded.size}", onlyDownloaded) { onlyDownloaded = true }
+                FilterChip("Todas", filter == 0) { filter = 0 }
+                FilterChip("Descargadas  ${OnlineStorage.downloaded.size}", filter == 1) { filter = 1 }
+                val pending = all.count { it.isPending }
+                if (pending > 0 || filter == 2) FilterChip("Pendientes  $pending", filter == 2) { filter = 2 }
             }
         }
-        if (onlyDownloaded && sorted.isEmpty()) {
+        if (filter == 1 && sorted.isEmpty()) {
             item { InfoCard("Aún no descargaste canciones. Toca ⋮ en una canción, o ⬇ en un artista o álbum.") }
+        }
+        if (filter == 2) {
+            item {
+                InfoCard(
+                    if (sorted.isEmpty()) "¡Listo! Todas tus canciones online tienen artista."
+                    else "A estas les falta el artista. Toca ⋮ → Completar información en cada una.",
+                )
+            }
         }
         item {
             PlayAllRow(

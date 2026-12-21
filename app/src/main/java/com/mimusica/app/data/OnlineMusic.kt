@@ -51,8 +51,12 @@ sealed interface OnlineState {
  */
 object OnlineMusic {
 
-    var songs by mutableStateOf<List<Song>>(emptyList())
-        private set
+    private var store by mutableStateOf<List<Song>>(emptyList())
+
+    /** Canciones de la carpeta, con las correcciones de la lista y tus ediciones ya aplicadas. */
+    var songs: List<Song>
+        get() = store
+        private set(value) { store = value.map(OnlineEdits::apply) }
     var state by mutableStateOf<OnlineState>(OnlineState.Idle)
         private set
     var folderId by mutableStateOf<String?>(null)
@@ -76,6 +80,7 @@ object OnlineMusic {
         if (::appContext.isInitialized) return
         appContext = context.applicationContext
         OnlineStorage.init(appContext)
+        OnlineEdits.init(appContext)
         // La carpeta elegida en la app; si no hay ninguna (app recién instalada u otro teléfono),
         // la que venga en drive.properties, salvo que el usuario la haya desconectado a propósito.
         folderId = prefs.getString("folder", null)
@@ -147,8 +152,15 @@ object OnlineMusic {
             val files = withContext(Dispatchers.IO) { listAudio(folder) }
             val known = songs.associateBy { it.driveId }
             songs = files.map { f ->
-                // Si el archivo no cambió, se conserva lo que ya se había averiguado de él.
-                known[f.id]?.takeIf { it.dateAdded == f.modified / 1000 && it.sizeBytes == f.size } ?: f.toSong()
+                val old = known[f.id]
+                val fresh = f.toSong()
+                when {
+                    old == null || old.sizeBytes != f.size -> fresh // nueva, o con otro contenido
+                    // Solo se renombró o se movió de carpeta: mismo archivo. Se conserva lo ya leído
+                    // (duración, portada, fecha de subida) para no volver a descargarla.
+                    old.path != fresh.path -> fresh.copy(durationMs = old.durationMs, dateAdded = old.dateAdded)
+                    else -> old
+                }
             }
             lastSync = System.currentTimeMillis()
             prefs.edit { putLong("last_sync", lastSync) }
@@ -285,6 +297,12 @@ object OnlineMusic {
         } finally {
             tmp.delete()
         }
+    }
+
+    /** Vuelve a aplicar correcciones y ediciones (después de editar una canción). */
+    internal fun reapplyEdits() {
+        songs = songs
+        runCatching { writeCatalog(songs) }
     }
 
     /** La duración real llega al reproducirla: se guarda para que la lista la muestre bien. */

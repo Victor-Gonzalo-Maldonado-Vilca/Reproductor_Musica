@@ -2,6 +2,7 @@ package com.mimusica.app.ui.screens
 
 import com.mimusica.app.data.isOnline
 import com.mimusica.app.data.OnlineStorage
+import com.mimusica.app.data.isPending
 import com.mimusica.app.data.driveId
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
@@ -204,6 +205,8 @@ fun SongOptionsSheet(
                 }
                 SheetRow(Icons.Rounded.Album, "Ir al álbum") { onOpen(Collection.OnlineAlbum(song.album)); onDismiss() }
                 SheetRow(Icons.Rounded.Person, "Ir al artista") { onOpen(Collection.OnlineArtist(song.artist)); onDismiss() }
+                // Se guarda en la app (Drive no se toca): sirve para completar las "Pendientes".
+                SheetRow(Icons.Rounded.Edit, if (song.isPending) "Completar información" else "Editar información") { onEdit() }
             } else if (song.isWhatsApp) {
                 // Los audios de WhatsApp no tienen álbum ni artista reales: llevamos a su sección.
                 SheetRow(Icons.Rounded.Share, "Ir a Audios de WhatsApp") { onOpen(Collection.WhatsApp); onDismiss() }
