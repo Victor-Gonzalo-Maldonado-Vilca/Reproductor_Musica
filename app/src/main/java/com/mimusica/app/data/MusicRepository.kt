@@ -76,15 +76,13 @@ object MusicRepository {
         val selection =
             "((${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= ?) " +
                     "OR (${MediaStore.Audio.Media.DATA} LIKE ?)) " +
-                    "AND (${MediaStore.Audio.Media.DATA} NOT LIKE ?) " +
-                    // Las descargas de tu nube viven aquí; se ven en la pestaña Online, no se repiten en el teléfono.
                     "AND (${MediaStore.Audio.Media.DATA} NOT LIKE ?)"
         val list = mutableListOf<Song>()
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             projection,
             selection,
-            arrayOf(minDuration.toString(), "%/WhatsApp%", "%/Recordings%", "%/Download/Nocturne/%"),
+            arrayOf(minDuration.toString(), "%/WhatsApp%", "%/Recordings%"),
             "${MediaStore.Audio.Media.DATE_ADDED} DESC",
         )?.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)

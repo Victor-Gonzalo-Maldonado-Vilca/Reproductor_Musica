@@ -252,20 +252,18 @@ fun PlaylistDetailScreen(collection: Collection, actions: AppActions, contentPad
                         songs.isNotEmpty() -> actions.addToPlaylist(songs.map { it.id })
                     }
                 }
-                // Álbum o artista online: bajar todo para escucharlo sin conexión.
+                // Álbum o artista online: bajar todo al teléfono.
                 if (songs.isNotEmpty() && songs.all { it.isOnline }) {
                     val all = songs.all { OnlineStorage.isDownloaded(it) }
                     val busy = songs.any { OnlineStorage.isQueued(it) }
                     Spacer(Modifier.width(8.dp))
                     CircleIconButton(
                         if (all) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
-                        if (all) "Quitar descargas" else "Descargar todo", size = 48.dp,
+                        if (all) "Ya están en tu teléfono" else "Descargar todo al teléfono", size = 48.dp,
                         tint = if (all || busy) Nocturne.Cyan else Nocturne.TextPrimary,
                     ) {
-                        if (all) {
-                            OnlineStorage.removeDownload(songs)
-                            actions.notify("Descargas quitadas", Icons.Rounded.Download)
-                        } else OnlineStorage.download(songs)
+                        if (all) actions.notify("Ya están en tu teléfono", Icons.Rounded.DownloadDone)
+                        else OnlineStorage.download(songs)
                     }
                 }
                 Spacer(Modifier.width(8.dp))

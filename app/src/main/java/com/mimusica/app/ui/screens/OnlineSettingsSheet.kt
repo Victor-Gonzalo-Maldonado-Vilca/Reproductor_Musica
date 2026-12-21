@@ -44,7 +44,6 @@ import com.mimusica.app.ui.theme.Nocturne
 /** Resumen corto para la fila de Ajustes. */
 fun onlineSummary(): String = buildList {
     add(if (OnlineStorage.wifiOnly) "Solo Wi-Fi" else "Wi-Fi y datos")
-    if (OnlineStorage.downloaded.isNotEmpty()) add("${OnlineStorage.downloaded.size} descargadas")
     add("Caché ${sizeLabel(OnlineStorage.cacheLimitMb)}")
 }.joinToString("  •  ")
 
@@ -59,23 +58,7 @@ private fun sizeLabel(mb: Int) = if (mb >= 1024) "${mb / 1024} GB" else "$mb MB"
 fun OnlineSettingsSheet(onDismiss: () -> Unit) {
     // Los tamaños en disco no son estado de Compose: se vuelven a medir al vaciar o borrar.
     var refresh by remember { mutableIntStateOf(0) }
-    var confirmDownloads by remember { mutableStateOf(false) }
     val cacheUsed = remember(refresh, OnlineStorage.cacheLimitMb) { OnlineStorage.cacheBytes }
-    val downloadsUsed = remember(refresh, OnlineStorage.downloaded) { OnlineStorage.downloadsBytes }
-
-    if (confirmDownloads) {
-        ConfirmDialog(
-            title = "¿Borrar las descargas?",
-            message = "Se borran del teléfono (de Descargas/Nocturne) las ${OnlineStorage.downloaded.size} canciones descargadas. " +
-                "Siguen en tu Drive y las puedes volver a descargar.",
-            confirm = "Borrar",
-            onDismiss = { confirmDownloads = false },
-        ) {
-            confirmDownloads = false
-            OnlineStorage.removeAllDownloads()
-            refresh++
-        }
-    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -141,22 +124,6 @@ fun OnlineSettingsSheet(onDismiss: () -> Unit) {
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         )
                     }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-
-            // ---------- Descargas ----------
-            Card {
-                val n = OnlineStorage.downloaded.size
-                CardHeader(
-                    Icons.Rounded.DownloadDone, "Descargadas",
-                    when {
-                        OnlineStorage.queue.isNotEmpty() -> "Descargando… faltan ${OnlineStorage.queue.size}"
-                        n == 0 -> "Toca ⋮ en una canción online, o el botón ⬇ de un artista o álbum"
-                        else -> "${if (n == 1) "1 canción" else "$n canciones"}  •  ${formatBytes(downloadsUsed)}"
-                    },
-                ) {
-                    if (n > 0) SmallButton("Borrar", Nocturne.Danger) { confirmDownloads = true }
                 }
             }
         }

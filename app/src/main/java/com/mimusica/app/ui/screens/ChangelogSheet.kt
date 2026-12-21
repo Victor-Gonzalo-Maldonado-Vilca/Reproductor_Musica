@@ -40,12 +40,11 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
-    Release("11.1", "Descargas en tu carpeta Descargas", listOf(
-        "Las canciones que descargas de tu nube se guardan en Descargas/Nocturne, como \"Artista - Título\", con sus etiquetas y portada.",
-        "Las verás en cualquier app y no se pierden si desinstalas Nocturne.",
+    Release("11.1", "Tus descargas, en tu teléfono", listOf(
+        "Lo que descargas de tu nube se guarda en Descargas/Nocturne, como \"Artista - Título\", con sus etiquetas y portada.",
+        "Aparece solo en tu biblioteca del teléfono como una canción más, y la ves en cualquier app.",
         "Las descargas anteriores se mueven solas a esa carpeta.",
-        "Si borras una desde otra app, Nocturne la marca como no descargada.",
-        "No se repiten en tu biblioteca del teléfono: siguen en la pestaña Online.",
+        "Ya no existe el filtro \"Descargadas\" en Online ni su tarjeta en Ajustes.",
     )),
     Release("11.0", "Tu historial por día", listOf(
         "Nuevo \"Tu historial\" en Inicio: qué canciones escuchaste cada día, con el tiempo y las veces de cada una.",

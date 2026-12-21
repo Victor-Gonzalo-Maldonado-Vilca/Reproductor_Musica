@@ -187,19 +187,17 @@ fun SongOptionsSheet(
 
             // ---------- Navegación ----------
             if (song.isOnline) {
-                // Descargar para escuchar sin conexión (o quitar la descarga).
+                // Descargar al teléfono: queda como una canción más de tu biblioteca.
                 when {
                     OnlineStorage.isDownloaded(song) ->
-                        SheetRow(Icons.Rounded.DownloadDone, "Quitar descarga", tint = Nocturne.Cyan) {
-                            OnlineStorage.removeDownload(listOf(song)); onDismiss()
-                        }
+                        SheetRow(Icons.Rounded.DownloadDone, "Ya está en tu teléfono (Descargas/Nocturne)", tint = Nocturne.Cyan) { onDismiss() }
                     OnlineStorage.isQueued(song) -> {
                         val pct = if (OnlineStorage.queue.firstOrNull() == song.driveId) " ${(OnlineStorage.progress * 100).toInt()}%" else ""
                         SheetRow(Icons.Rounded.Close, "Descargando…$pct  (tocar para cancelar)") {
                             OnlineStorage.cancelDownload(song); onDismiss()
                         }
                     }
-                    else -> SheetRow(Icons.Rounded.Download, "Descargar para escuchar sin conexión") {
+                    else -> SheetRow(Icons.Rounded.Download, "Descargar al teléfono") {
                         OnlineStorage.download(listOf(song)); onDismiss()
                     }
                 }

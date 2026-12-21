@@ -115,7 +115,6 @@ fun OnlineScreen(actions: AppActions, contentPadding: PaddingValues) {
     val sort = LibraryStore.sortFor(SORT_KEY)
     val sorted = all.sortedForLibrary(sort).let { list ->
         when (filter) {
-            1 -> list.filter { OnlineStorage.isDownloaded(it) }
             2 -> list.filter { it.isPending }
             else -> list
         }
@@ -335,17 +334,13 @@ fun OnlineScreen(actions: AppActions, contentPadding: PaddingValues) {
                 }
             }
         }
-        // Filtro: todas o solo las que se pueden escuchar sin conexión.
+        // Filtro: todas o las que aún no tienen artista.
         item {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip("Todas", filter == 0) { filter = 0 }
-                FilterChip("Descargadas  ${OnlineStorage.downloaded.size}", filter == 1) { filter = 1 }
                 val pending = all.count { it.isPending }
                 if (pending > 0 || filter == 2) FilterChip("Pendientes  $pending", filter == 2) { filter = 2 }
             }
-        }
-        if (filter == 1 && sorted.isEmpty()) {
-            item { InfoCard("Aún no descargaste canciones. Toca ⋮ en una canción, o ⬇ en un artista o álbum.") }
         }
         if (filter == 2) {
             item {
