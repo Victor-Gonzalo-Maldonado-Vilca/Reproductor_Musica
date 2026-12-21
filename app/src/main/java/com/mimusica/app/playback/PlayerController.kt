@@ -1,5 +1,9 @@
 package com.mimusica.app.playback
 
+import android.animation.ValueAnimator
+import android.animation.AnimatorListenerAdapter
+import android.animation.Animator
+import com.mimusica.app.data.ListenStats
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
@@ -200,14 +204,20 @@ object PlayerController {
     /** Suma el tiempo que lleva sonando y, si ya alcanzó el mínimo, cuenta la reproducción una sola vez. */
     private fun updateListening(playing: Boolean) {
         val now = SystemClock.elapsedRealtime()
-        playingSince?.let { listenedMs += now - it }
+        val id = listenSongId
+        playingSince?.let {
+            listenedMs += now - it
+            if (id != null) ListenStats.addTime(id, now - it) // para Estadísticas
+        }
         playingSince = if (playing) now else null
-        val id = listenSongId ?: return
+        if (!playing) ListenStats.flush()
+        if (id == null) return
         if (listenCounted) return
         val duration = MusicRepository.song(id)?.durationMs ?: 0L
         val needed = if (duration > 0) minOf(30_000L, duration / 2) else 30_000L
         if (listenedMs >= needed) {
             LibraryStore.addPlay(id)
+            ListenStats.addPlay(id)
             listenCounted = true
         }
     }
@@ -281,11 +291,61 @@ object PlayerController {
 
     fun togglePlay() {
         val c = controller ?: return
-        if (c.isPlaying) c.pause() else {
+        if (c.isPlaying) pauseSmoothly(c) else {
             if (c.playbackState == Player.STATE_IDLE) c.prepare()
-            c.play()
+            playSmoothly(c)
         }
     }
+
+    // ---------- Transición suave ----------
+    // Al reproducir el volumen sube desde 0 y al pausar baja antes de cortar, en vez de un corte seco.
+
+    private var fade: ValueAnimator? = null
+    private var fadingOut = false
+
+    private fun animateVolume(c: MediaController, from: Float, to: Float, ms: Long, then: () -> Unit = {}) {
+        fade?.cancel()
+        fadingOut = to == 0f
+        fade = ValueAnimator.ofFloat(from, to).apply {
+            duration = ms
+            addUpdateListener { c.volume = it.animatedValue as Float }
+            addListener(object : AnimatorListenerAdapter() {
+                private var cancelled = false
+                override fun onAnimationCancel(animation: Animator) { cancelled = true }
+                override fun onAnimationEnd(animation: Animator) {
+                    if (cancelled) return
+                    fadingOut = false
+                    then()
+                }
+            })
+            start()
+        }
+    }
+
+    private fun playSmoothly(c: MediaController) {
+        if (!LibraryStore.smoothFade) {
+            fade?.cancel(); fadingOut = false; c.volume = 1f; c.play(); return
+        }
+        // Si estaba bajando (pausa a medias), sube desde donde iba.
+        val start = if (fade?.isRunning == true) c.volume else 0f
+        c.volume = start
+        c.play()
+        animateVolume(c, start, 1f, FADE_IN_MS)
+    }
+
+    private fun pauseSmoothly(c: MediaController) {
+        if (!LibraryStore.smoothFade) {
+            fade?.cancel(); fadingOut = false; c.volume = 1f; c.pause(); return
+        }
+        isPlaying = false // el botón cambia al instante aunque el sonido tarde un momento en irse
+        animateVolume(c, c.volume, 0f, FADE_OUT_MS) {
+            c.pause()
+            c.volume = 1f // listo para la próxima vez (o si se reanuda desde la notificación)
+        }
+    }
+
+    private const val FADE_IN_MS = 500L
+    private const val FADE_OUT_MS = 300L
 
     fun skipTo(index: Int) {
         controller?.run {
@@ -326,7 +386,8 @@ object PlayerController {
 
     private fun sync(p: Player) {
         currentSongId = p.currentMediaItem?.mediaId?.toLongOrNull()
-        isPlaying = p.isPlaying
+        // Mientras se apaga el volumen para pausar, la interfaz ya muestra "en pausa".
+        isPlaying = p.isPlaying && !fadingOut
         shuffle = p.shuffleModeEnabled
         repeatMode = p.repeatMode
         positionMs = p.currentPosition.coerceAtLeast(0)

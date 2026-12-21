@@ -28,6 +28,10 @@ object LibraryStore {
     var skipShortTracks by mutableStateOf(true)
         private set
 
+    /** Subir y bajar el volumen suavemente al reproducir y pausar. */
+    var smoothFade by mutableStateOf(true)
+        private set
+
     var artworkBase by mutableStateOf(ArtworkBase.Cover)
         private set
 
@@ -56,6 +60,8 @@ object LibraryStore {
         knownSongs = readIds("known_songs").toSet()
         pinned = prefs.getStringSet("pinned", emptySet())!!.toSet()
         skipShortTracks = prefs.getBoolean("skip_short", true)
+        smoothFade = prefs.getBoolean("smooth_fade", true)
+        ListenStats.init(context)
         playbackSpeed = prefs.getFloat("playback_speed", 1f)
         recentSearches = runCatching {
             val arr = JSONArray(prefs.getString("recent_searches", "[]"))
@@ -209,6 +215,11 @@ object LibraryStore {
     }
 
     // ---------- Ajustes ----------
+    fun changeSmoothFade(value: Boolean) {
+        smoothFade = value
+        prefs.edit().putBoolean("smooth_fade", value).apply()
+    }
+
     fun setSkipShort(value: Boolean) {
         skipShortTracks = value
         prefs.edit().putBoolean("skip_short", value).apply()

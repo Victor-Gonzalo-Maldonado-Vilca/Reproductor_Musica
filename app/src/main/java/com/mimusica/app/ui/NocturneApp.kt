@@ -1,5 +1,7 @@
 package com.mimusica.app.ui
 
+import com.mimusica.app.ui.screens.StatsScreen
+import androidx.compose.material.icons.rounded.LibraryMusic
 import android.Manifest
 import android.app.Activity
 import android.app.RecoverableSecurityException
@@ -93,6 +95,7 @@ class AppActions(
     val notify: (String, ImageVector?) -> Unit,
     val back: () -> Unit,
     val showNews: () -> Unit,
+    val openStats: () -> Unit,
 )
 
 /** Contenido de un aviso: el texto y el ícono que se dibujan en [NocturneToast]. */
@@ -109,6 +112,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
     var tab by remember { mutableStateOf(Tab.Home) }
     val stack = remember { mutableStateListOf<Collection>() }
     var nowPlaying by remember { mutableStateOf(false) }
+    var stats by remember { mutableStateOf(false) }
 
     var songMenu by remember { mutableStateOf<SongMenu?>(null) }
     var addToPlaylist by remember { mutableStateOf<List<Long>?>(null) }
@@ -141,16 +145,18 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
             createPlaylist = { creating = true },
             renamePlaylist = { renaming = it },
             deletePlaylist = { deleting = it },
-            goToTab = { t -> stack.clear(); nowPlaying = false; tab = t },
+            goToTab = { t -> stack.clear(); stats = false; nowPlaying = false; tab = t },
             message = { m -> notify(m, null) },
             notify = { m, icon -> notify(m, icon) },
             back = {
                 when {
                     nowPlaying -> nowPlaying = false
                     stack.isNotEmpty() -> stack.removeAt(stack.lastIndex)
+                    stats -> stats = false
                     else -> tab = Tab.Home
                 }
             },
+            openStats = { nowPlaying = false; stack.clear(); stats = true },
             showNews = {
                 if (MusicRepository.newSongs.isEmpty()) {
                     notify("Estás al día: no hay novedades", Icons.Rounded.NotificationsNone)
@@ -222,7 +228,22 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
         onRescan { notify("Canción eliminada del dispositivo", Icons.Rounded.DeleteOutline) }
     }
 
-    BackHandler(enabled = nowPlaying || stack.isNotEmpty() || tab != Tab.Home) { actions.back() }
+    // Canciones nuevas detectadas solas (ver WatchNewMusic): aviso y el punto de la campana.
+    val newCount = MusicRepository.newSongs.size
+    var lastNewCount by remember { mutableStateOf(-1) }
+    LaunchedEffect(newCount, MusicRepository.loaded) {
+        if (!MusicRepository.loaded) return@LaunchedEffect
+        val added = newCount - lastNewCount
+        if (lastNewCount >= 0 && added > 0) {
+            notify(
+                if (added == 1) "1 canción nueva en tu biblioteca" else "$added canciones nuevas en tu biblioteca",
+                Icons.Rounded.LibraryMusic,
+            )
+        }
+        lastNewCount = newCount
+    }
+
+    BackHandler(enabled = nowPlaying || stack.isNotEmpty() || stats || tab != Tab.Home) { actions.back() }
 
     // Actualiza la barra de progreso mientras suena música.
     LaunchedEffect(PlayerController.isPlaying) {
@@ -249,6 +270,8 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
                 ) {
                     if (top != null) {
                         PlaylistDetailScreen(top, actions, padding)
+                    } else if (stats) {
+                        StatsScreen(actions, padding)
                     } else when (tab) {
                         Tab.Home -> HomeScreen(actions, padding)
                         Tab.Search -> SearchScreen(actions, padding)

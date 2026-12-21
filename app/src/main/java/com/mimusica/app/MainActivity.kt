@@ -1,5 +1,16 @@
 package com.mimusica.app
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.Lifecycle
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Composable
+import android.provider.MediaStore
+import android.os.Looper
+import android.os.Handler
+import android.database.ContentObserver
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -63,6 +74,7 @@ class MainActivity : ComponentActivity() {
                             PlayerController.restoreLastSession()
                         }
                     }
+                    WatchNewMusic(rescan)
                     NocturneApp(onRescan = rescan)
                 } else {
                     PermissionScreen(denied) {
@@ -73,6 +85,54 @@ class MainActivity : ComponentActivity() {
                         launcher.launch(perms.toTypedArray())
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Mientras la app está a la vista, avisa a MusicRepository cuando cambia la música del teléfono
+     * (por ejemplo, una descarga terminada) y vuelve a leerla sola. Al volver a la app también
+     * revisa, por si algo llegó mientras estaba en segundo plano. En segundo plano no vigila nada.
+     */
+    @Composable
+    private fun WatchNewMusic(rescan: (onDone: () -> Unit) -> Unit) {
+        val owner = LocalLifecycleOwner.current
+        val scope = rememberCoroutineScope()
+        DisposableEffect(owner) {
+            var pending: Job? = null
+            // Una descarga avisa varias veces seguidas: se espera a que se calme y se lee una vez.
+            fun scheduleRescan() {
+                pending?.cancel()
+                pending = scope.launch {
+                    delay(1_500)
+                    rescan {}
+                }
+            }
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) = scheduleRescan()
+            }
+            var started = false
+            val lifecycle = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_START -> {
+                        contentResolver.registerContentObserver(
+                            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, observer,
+                        )
+                        if (started) scheduleRescan() // la primera lectura ya la hace el arranque
+                        started = true
+                    }
+                    Lifecycle.Event.ON_STOP -> {
+                        contentResolver.unregisterContentObserver(observer)
+                        pending?.cancel()
+                    }
+                    else -> Unit
+                }
+            }
+            owner.lifecycle.addObserver(lifecycle)
+            onDispose {
+                owner.lifecycle.removeObserver(lifecycle)
+                contentResolver.unregisterContentObserver(observer)
+                pending?.cancel()
             }
         }
     }

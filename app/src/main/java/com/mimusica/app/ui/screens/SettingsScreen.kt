@@ -1,5 +1,6 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -114,6 +115,22 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
         }
 
         item { Group("REPRODUCCIÓN") }
+        item {
+            SettingRow(
+                Icons.Rounded.GraphicEq, "Transición suave",
+                "El volumen sube al reproducir y baja al pausar, sin cortes secos",
+            ) {
+                Switch(
+                    checked = LibraryStore.smoothFade,
+                    onCheckedChange = { LibraryStore.changeSmoothFade(it) },
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = Nocturne.Purple,
+                        checkedThumbColor = androidx.compose.ui.graphics.Color.White,
+                        uncheckedTrackColor = Nocturne.SurfaceHigher,
+                    ),
+                )
+            }
+        }
         item {
             SettingRow(
                 Icons.Rounded.Timer, "Ocultar audios cortos",

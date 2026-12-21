@@ -1,5 +1,8 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Insights
+import com.mimusica.app.data.ListenStats
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -159,6 +162,42 @@ fun HomeScreen(actions: AppActions, contentPadding: PaddingValues) {
                         actions.notify("Mezcla nocturna en aleatorio", Icons.Rounded.Shuffle)
                     }
                 }
+            }
+        }
+
+        // ---------- Acceso a Estadísticas ----------
+        item {
+            val today = java.time.LocalDate.now().toEpochDay()
+            val weekMs = ListenStats.range(today - 6, today).sumOf { it.ms }
+            val min = weekMs / 60_000
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 16.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Nocturne.Surface)
+                    .clickable { actions.openStats() }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Nocturne.PurpleDim),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.Insights, null, tint = Nocturne.Cyan, modifier = Modifier.size(22.dp)) }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Tus estadísticas", color = Nocturne.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        when {
+                            weekMs <= 0 -> "Mira cuánto escuchas y a quién"
+                            min < 60 -> "$min min escuchados esta semana"
+                            else -> "${min / 60} h ${min % 60} min escuchados esta semana"
+                        },
+                        color = Nocturne.TextSecondary, fontSize = 13.sp,
+                    )
+                }
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Nocturne.TextSecondary)
             }
         }
 
