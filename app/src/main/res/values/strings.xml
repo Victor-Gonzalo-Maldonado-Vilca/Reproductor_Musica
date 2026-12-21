@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">Nocturne</string>
+    <string name="widget_description">Lo que suena, con play, anterior y siguiente</string>
+    <string name="widget_empty_title">Nocturne</string>
+    <string name="widget_empty_subtitle">Toca para escuchar tu música</string>
+    <string name="widget_prev">Anterior</string>
+    <string name="widget_next">Siguiente</string>
+    <string name="widget_play">Reproducir</string>
+    <string name="widget_pause">Pausar</string>
+    <string name="widget_cover">Portada</string>
 </resources>

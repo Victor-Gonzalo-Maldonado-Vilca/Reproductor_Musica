@@ -442,19 +442,20 @@ object PlayerController {
         if (ids.isEmpty()) return
         LibraryStore.saveSession(ids, c.currentMediaItemIndex, c.currentPosition)
     }
-
-    private fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
-        .setMediaId(id.toString())
-        .setUri(uri)
-        .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
-        .setMediaMetadata(
-            MediaMetadata.Builder()
-                .setTitle(title)
-                .setArtist(artist)
-                .setAlbumTitle(album)
-                // La URI del propio archivo: el servicio saca de ahí la portada (AudioArtBitmapLoader).
-                .setArtworkUri(uri)
-                .build(),
-        )
-        .build()
 }
+
+/** La canción como la entiende el reproductor (también la usa el servicio al reanudar). */
+internal fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
+    .setMediaId(id.toString())
+    .setUri(uri)
+    .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
+    .setMediaMetadata(
+        MediaMetadata.Builder()
+            .setTitle(title)
+            .setArtist(artist)
+            .setAlbumTitle(album)
+            // La URI del propio archivo: el servicio saca de ahí la portada (AudioArtBitmapLoader).
+            .setArtworkUri(uri)
+            .build(),
+    )
+    .build()

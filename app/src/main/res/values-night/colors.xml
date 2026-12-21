@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="nocturne_bg">#13141B</color>
+
+    <color name="widget_bg">#1C1D26</color>
+    <color name="widget_glow">#2A2350</color>
+    <color name="widget_text">#F2F2F7</color>
+    <color name="widget_text_dim">#A9AABA</color>
 </resources>

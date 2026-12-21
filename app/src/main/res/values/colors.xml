@@ -2,4 +2,10 @@
 <resources>
     <!-- Fondo de la ventana al abrir (antes de que se dibuje la app): claro aquí, oscuro en values-night. -->
     <color name="nocturne_bg">#F3F3F8</color>
+
+    <!-- Widget: sigue el modo claro/oscuro del teléfono (los colores oscuros están en values-night). -->
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_glow">#E7E2FC</color>
+    <color name="widget_text">#16171F</color>
+    <color name="widget_text_dim">#5B5D6E</color>
 </resources>

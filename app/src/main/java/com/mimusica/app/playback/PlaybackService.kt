@@ -14,14 +14,17 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.CommandButton
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
 import com.mimusica.app.MainActivity
 import com.mimusica.app.data.LibraryStore
+import com.mimusica.app.data.MusicRepository
+import com.mimusica.app.widget.NocturneWidget
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -29,10 +32,14 @@ import kotlinx.coroutines.launch
 /**
  * Servicio que mantiene la música sonando con la pantalla apagada y muestra
  * los controles en la notificación y en la pantalla de bloqueo.
+ *
+ * Es un MediaLibraryService (y no un MediaSessionService simple) porque así Android puede
+ * preguntarle, después de reiniciar el teléfono, qué sonaba la última vez y mostrar los controles
+ * listos para retomar (ver onPlaybackResumption). También atiende al widget y a los audífonos.
  */
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
 
-    private var session: MediaSession? = null
+    private var session: MediaLibrarySession? = null
     private var artLoader: AudioArtBitmapLoader? = null
     private val scope = MainScope()
 
@@ -62,13 +69,7 @@ class PlaybackService : MediaSessionService() {
         )
 
         val loader = AudioArtBitmapLoader(this).also { artLoader = it }
-        session = MediaSession.Builder(this, player)
-            .setSessionActivity(openApp)
-            // Portada desde el propio archivo (ver AudioArtBitmapLoader); CacheBitmapLoader evita
-            // volver a cargar la misma imagen en cada actualización del panel.
-            .setBitmapLoader(CacheBitmapLoader(loader))
-            .setMediaButtonPreferences(buttons(player))
-            .setCallback(object : MediaSession.Callback {
+        session = MediaLibrarySession.Builder(this, player, object : MediaLibrarySession.Callback {
                 // Los controles del panel y de la pantalla de bloqueo pueden usar nuestros botones.
                 override fun onConnect(
                     session: MediaSession,
@@ -108,12 +109,53 @@ class PlaybackService : MediaSessionService() {
                         if (uri == null) item else item.buildUpon().setUri(uri).build()
                     }.toMutableList(),
                 )
+
+                // Retomar: play desde el widget, los audífonos o los controles que Android muestra
+                // tras reiniciar, con el reproductor vacío. Se carga lo último que sonaba.
+                override fun onPlaybackResumption(
+                    mediaSession: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+                    val result = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+                    scope.launch {
+                        val items = runCatching { lastSession() }.getOrNull()
+                        if (items != null) {
+                            player.setPlaybackSpeed(LibraryStore.playbackSpeed)
+                            result.set(items)
+                        } else {
+                            result.setException(IllegalStateException("No hay nada que retomar"))
+                        }
+                    }
+                    return result
+                }
             })
+            .setSessionActivity(openApp)
+            // Portada desde el propio archivo (ver AudioArtBitmapLoader); CacheBitmapLoader evita
+            // volver a cargar la misma imagen en cada actualización del panel.
+            .setBitmapLoader(CacheBitmapLoader(loader))
+            .setMediaButtonPreferences(buttons(player))
             .build()
         // Si se marca Me gusta desde la app, el corazón del panel también se actualiza.
         scope.launch { snapshotFlow { LibraryStore.favorites }.collect { updateButtons() } }
         player.addListener(object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = updateButtons()
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                updateButtons()
+                saveSession()
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                // En pausa se guarda dónde iba: es lo que se retoma después (widget, reinicio).
+                if (!isPlaying) saveSession()
+            }
+
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(
+                        Player.EVENT_MEDIA_ITEM_TRANSITION,
+                        Player.EVENT_IS_PLAYING_CHANGED,
+                        Player.EVENT_MEDIA_METADATA_CHANGED,
+                    )
+                ) updateWidget()
+            }
 
             @OptIn(UnstableApi::class)
             override fun onShuffleModeEnabledChanged(enabled: Boolean) {
@@ -162,9 +204,47 @@ class PlaybackService : MediaSessionService() {
         s.setMediaButtonPreferences(buttons(s.player))
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    /** Lo último que sonaba, listo para el reproductor; null si no hay nada (o ya no existe). */
+    private suspend fun lastSession(): MediaSession.MediaItemsWithStartPosition? {
+        val saved = LibraryStore.loadSession() ?: return null
+        // Tras reiniciar, la app no está abierta y la biblioteca aún no se leyó.
+        if (!MusicRepository.loaded) MusicRepository.load(this, LibraryStore.skipShortTracks)
+        val songs = saved.songIds.mapNotNull { MusicRepository.song(it) }
+        if (songs.isEmpty()) return null
+        // Si la canción que sonaba se borró, se empieza por la primera que quede.
+        val currentId = saved.songIds.getOrNull(saved.index)
+        val index = songs.indexOfFirst { it.id == currentId }
+        return MediaSession.MediaItemsWithStartPosition(
+            songs.map { it.toMediaItem() },
+            index.coerceAtLeast(0),
+            if (index >= 0) saved.positionMs else 0L,
+        )
+    }
+
+    /** Guarda la cola y la posición, aunque la app esté cerrada (la música puede seguir sin ella). */
+    private fun saveSession() {
+        val p = session?.player ?: return
+        val ids = (0 until p.mediaItemCount).mapNotNull { p.getMediaItemAt(it).mediaId.toLongOrNull() }
+        if (ids.isEmpty()) return
+        LibraryStore.saveSession(ids, p.currentMediaItemIndex, p.currentPosition)
+    }
+
+    private fun updateWidget() {
+        val p = session?.player ?: return
+        val item = p.currentMediaItem
+        NocturneWidget.update(
+            this,
+            songId = item?.mediaId?.toLongOrNull(),
+            title = item?.mediaMetadata?.title?.toString(),
+            artist = item?.mediaMetadata?.artist?.toString(),
+            playing = p.isPlaying,
+        )
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        saveSession()
         val player = session?.player
         if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
             stopSelf()
@@ -172,6 +252,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        saveSession()
+        NocturneWidget.stopped(this)
         scope.cancel()
         artLoader?.release()
         session?.run {

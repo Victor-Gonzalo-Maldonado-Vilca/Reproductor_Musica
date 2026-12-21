@@ -40,6 +40,11 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("6.0", "Widget y seguir al reiniciar", listOf(
+        "Nuevo widget para la pantalla de inicio: portada, canción, anterior, play y siguiente.",
+        "Tras reiniciar el teléfono, Android muestra los controles de Nocturne listos para retomar.",
+        "Play en el widget o en los audífonos sigue donde te quedaste, aunque la app esté cerrada.",
+    )),
     Release("5.6", "Corrección: app bloqueada", listOf(
         "Al quitar Nocturne de recientes la música seguía, pero al volver los controles no respondían. Ya no pasa.",
     )),
