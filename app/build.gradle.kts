@@ -21,8 +21,8 @@ android {
         applicationId = "com.mimusica.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 19
-        versionName = "5.3"
+        versionCode = 20
+        versionName = "5.4"
         buildConfigField("String", "SUPABASE_URL", "\"${supabaseProps.getProperty("SUPABASE_URL", "")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${supabaseProps.getProperty("SUPABASE_KEY", "")}\"")
     }

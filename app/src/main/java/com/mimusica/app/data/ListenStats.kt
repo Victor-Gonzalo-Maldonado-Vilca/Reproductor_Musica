@@ -79,6 +79,20 @@ object ListenStats {
         dirty = false
     }
 
+    /** Todo el registro como JSON (para la copia de seguridad). */
+    fun exportJson(): String {
+        flush()
+        return serialize(store)
+    }
+
+    /** Reemplaza el registro por el de una copia (con los ids ya convertidos a los de este teléfono). */
+    fun replaceAll(newDays: Map<Long, DayListen>) {
+        store = newDays
+        days = store
+        prefs.edit().putString("days", serialize(store)).apply()
+        dirty = false
+    }
+
     /** Días de [from] a [to] (inclusive). */
     fun range(from: Long, to: Long): List<DayListen> = days.filterKeys { it in from..to }.values.toList()
 
@@ -93,7 +107,7 @@ object ListenStats {
         }
     }.toString()
 
-    private fun parse(text: String): Map<Long, DayListen> {
+    internal fun parse(text: String): Map<Long, DayListen> {
         val o = JSONObject(text)
         return o.keys().asSequence().associate { key ->
             val d = o.getJSONObject(key)

@@ -40,6 +40,10 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("5.4", "Copia de seguridad", listOf(
+        "Guarda en un archivo tus favoritos, playlists, estadísticas, letras importadas y ajustes.",
+        "Restáuralos al reinstalar la app o en otro teléfono: las canciones se reconocen por nombre, artista y duración.",
+    )),
     Release("5.3", "Ordenar la biblioteca", listOf(
         "Nueva pestaña Canciones con toda tu música.",
         "Ordena por fecha, nombre, artista, álbum, duración, más escuchadas o cantidad de canciones.",

@@ -83,7 +83,13 @@ object LyricsStore {
     /** Archivos grandes (WAV) no se copian solo para buscar la letra. */
     private const val MAX_COPY_BYTES = 60L * 1024 * 1024
 
-    private fun importedFile(context: Context, song: Song) = File(File(context.filesDir, "lyrics"), "${song.id}.lrc")
+    private fun importedFile(context: Context, song: Song) = importedFile(context, song.id)
+
+    /** Archivo de la letra importada de una canción (por id). También lo usa la copia de seguridad. */
+    fun importedFile(context: Context, songId: Long) = File(File(context.filesDir, "lyrics"), "$songId.lrc")
+
+    /** Olvida las letras ya leídas (después de restaurar una copia). */
+    fun forgetAll() = cache.evictAll()
 
     suspend fun load(context: Context, song: Song): Lyrics? = withContext(Dispatchers.IO) {
         cache.get(song.id)?.let { return@withContext it.takeIf { l -> l !== NONE } }

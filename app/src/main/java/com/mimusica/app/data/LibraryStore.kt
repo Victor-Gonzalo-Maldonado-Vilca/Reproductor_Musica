@@ -76,6 +76,25 @@ object LibraryStore {
     fun init(context: Context) {
         if (::prefs.isInitialized) return
         prefs = context.getSharedPreferences("nocturne", Context.MODE_PRIVATE)
+        ListenStats.init(context)
+        load()
+    }
+
+    /**
+     * Para restaurar una copia (ver Backup): escribe los datos de golpe y vuelve a leerlo todo,
+     * así la interfaz se actualiza sin reiniciar la app.
+     */
+    internal fun restore(write: (SharedPreferences.Editor) -> Unit) {
+        val e = prefs.edit()
+        write(e)
+        e.commit()
+        load()
+    }
+
+    /** Valor guardado tal cual (para armar la copia). */
+    internal fun raw(key: String): Any? = prefs.all[key]
+
+    private fun load() {
         favorites = readIds("favorites")
         recents = readIds("recents")
         knownSongs = readIds("known_songs").toSet()
@@ -86,7 +105,6 @@ object LibraryStore {
             LibrarySort.decode(prefs.getString(k, null))?.let { k.removePrefix("sort_") to it }
         }.toMap()
         themeMode = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme_mode", null) } ?: ThemeMode.System
-        ListenStats.init(context)
         playbackSpeed = prefs.getFloat("playback_speed", 1f)
         recentSearches = runCatching {
             val arr = JSONArray(prefs.getString("recent_searches", "[]"))

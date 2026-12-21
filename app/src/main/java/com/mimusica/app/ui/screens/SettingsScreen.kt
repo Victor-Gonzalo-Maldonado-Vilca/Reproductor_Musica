@@ -1,5 +1,16 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Backup
+import com.mimusica.app.data.BackupInfo
+import com.mimusica.app.data.Backup
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +80,57 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
     val songs = MusicRepository.songs
     var showArtwork by remember { mutableStateOf(false) }
     var showChangelog by remember { mutableStateOf(false) }
+
+    // ---------- Copia de seguridad ----------
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var backupBusy by remember { mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf<BackupInfo?>(null) }
+    val createBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        backupBusy = true
+        scope.launch {
+            val ok = runCatching { Backup.write(context, uri) }.isSuccess
+            backupBusy = false
+            if (ok) actions.notify("Copia de seguridad guardada", Icons.Rounded.CloudDone)
+            else actions.notify("No se pudo guardar la copia", Icons.Rounded.ErrorOutline)
+        }
+    }
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val info = Backup.read(context, uri)
+            if (info == null) actions.notify("Ese archivo no es una copia de Nocturne", Icons.Rounded.ErrorOutline)
+            else pendingRestore = info
+        }
+    }
+    pendingRestore?.let { info ->
+        val date = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+            .format(java.util.Date(info.createdAt))
+        ConfirmDialog(
+            title = "¿Restaurar esta copia?",
+            message = "Copia del $date (Nocturne ${info.appVersion}): ${info.favorites} en Me gusta y " +
+                "${info.playlists} playlist${if (info.playlists == 1) "" else "s"}.\n\n" +
+                "Reemplaza tus favoritos, playlists, estadísticas y ajustes actuales.",
+            confirm = "Restaurar",
+            onDismiss = { pendingRestore = null },
+        ) {
+            pendingRestore = null
+            backupBusy = true
+            scope.launch {
+                val result = runCatching { Backup.restore(context, info) }.getOrNull()
+                backupBusy = false
+                when {
+                    result == null -> actions.notify("No se pudo restaurar la copia", Icons.Rounded.ErrorOutline)
+                    result.missing == 0 -> actions.notify("Copia restaurada", Icons.Rounded.Restore)
+                    else -> actions.notify(
+                        "Copia restaurada · ${result.missing} canci${if (result.missing == 1) "ón no está" else "ones no están"} en este teléfono",
+                        Icons.Rounded.Restore,
+                    )
+                }
+            }
+        }
+    }
     if (showChangelog) ChangelogSheet(onDismiss = { showChangelog = false })
     if (showArtwork) ArtworkStyleSheet(onDismiss = { showArtwork = false })
 
@@ -177,6 +239,22 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
                         }
                     }
                 },
+            )
+        }
+
+        item { Group("COPIA DE SEGURIDAD") }
+        item {
+            SettingRow(
+                Icons.Rounded.Backup, "Crear copia",
+                if (backupBusy) "Un momento…" else "Guarda favoritos, playlists, estadísticas y ajustes en un archivo",
+                onClick = { if (!backupBusy) createBackup.launch(Backup.suggestedName()) },
+            )
+        }
+        item {
+            SettingRow(
+                Icons.Rounded.Restore, "Restaurar copia",
+                "Recupera tus datos desde un archivo de copia (la música debe estar en el teléfono)",
+                onClick = { if (!backupBusy) openBackup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
             )
         }
 
