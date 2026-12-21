@@ -21,10 +21,12 @@ android {
         applicationId = "com.mimusica.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 34
-        versionName = "11.1"
+        versionCode = 35
+        versionName = "12.0"
         buildConfigField("String", "DRIVE_API_KEY", "\"${driveProps.getProperty("DRIVE_API_KEY", "")}\"")
         // Carpeta de Drive que la app usa sola, sin pegar el enlace (opcional).
+        // Correos con rol de administrador, separados por coma (opcional). Drive sigue mandando: sin permiso de edición no se puede cambiar nada.
+        buildConfigField("String", "ADMIN_EMAILS", "\"${driveProps.getProperty("ADMIN_EMAILS", "")}\"")
         buildConfigField("String", "DRIVE_FOLDER", "\"${driveProps.getProperty("DRIVE_FOLDER", "")}\"")
     }
 
@@ -61,6 +63,8 @@ dependencies {
     implementation(libs.jaudiotagger)
     // Música online: reproducir por internet desde Google Drive.
     implementation(libs.androidx.media3.datasource)
+    // Iniciar sesión con Google (cuenta y modo administrador de la música online).
+    implementation(libs.play.services.auth)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 

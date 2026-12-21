@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         LibraryStore.init(this)
+        com.mimusica.app.data.DriveAccount.init(this)
 
         setContent {
             NocturneTheme(LibraryStore.themeMode) {

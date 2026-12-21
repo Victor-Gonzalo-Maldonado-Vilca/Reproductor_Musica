@@ -40,6 +40,13 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("12.0", "Cuentas: oyente y administrador", listOf(
+        "Nuevo Ajustes → Cuenta, justo debajo de tu perfil: inicia sesión con tu cuenta de Google. No hace falta para escuchar.",
+        "Al iniciar sesión, tu nombre en la app pasa a ser el de tu cuenta de Google (puedes cambiarlo después).",
+        "Los correos de administrador (ADMIN_EMAILS en drive.properties) pueden activar el modo administrador.",
+        "El modo administrador pide permiso de Drive y comprueba que la cuenta puede editar la carpeta.",
+        "Todavía no cambia nada en Drive: es la base para renombrar, subir y ordenar la música desde la app.",
+    )),
     Release("11.1", "Tus descargas, en tu teléfono", listOf(
         "Lo que descargas de tu nube se guarda en Descargas/Nocturne, como \"Artista - Título\", con sus etiquetas y portada.",
         "Aparece solo en tu biblioteca del teléfono como una canción más, y la ves en cualquier app.",

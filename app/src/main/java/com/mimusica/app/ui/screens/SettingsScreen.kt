@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Contrast
 import com.mimusica.app.ui.theme.ThemeMode
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.foundation.background
@@ -85,6 +86,7 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
     var showChangelog by remember { mutableStateOf(false) }
     var showSound by remember { mutableStateOf(false) }
     var showOnline by remember { mutableStateOf(false) }
+    var showAccount by remember { mutableStateOf(false) }
 
     // ---------- Copia de seguridad ----------
     val context = LocalContext.current
@@ -140,6 +142,7 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
     if (showArtwork) ArtworkStyleSheet(onDismiss = { showArtwork = false })
     if (showSound) SoundSheet(onDismiss = { showSound = false })
     if (showOnline) OnlineSettingsSheet(onDismiss = { showOnline = false })
+    if (showAccount) AccountSheet(onDismiss = { showAccount = false })
 
     LazyColumn(contentPadding = contentPadding) {
         item {
@@ -175,6 +178,12 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
                 }
                 Icon(Icons.Rounded.Edit, "Editar nombre", tint = Nocturne.Cyan, modifier = Modifier.size(20.dp))
             }
+        }
+
+        // Cuenta de Google: sesión y, si es de administrador, modo administrador de la nube.
+        item {
+            Spacer(Modifier.height(10.dp))
+            SettingRow(Icons.Rounded.AccountCircle, "Cuenta", accountSummary(), onClick = { showAccount = true })
         }
 
         item { Group("APARIENCIA") }
