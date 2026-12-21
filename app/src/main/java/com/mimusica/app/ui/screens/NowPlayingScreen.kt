@@ -180,7 +180,7 @@ fun NowPlayingScreen(actions: AppActions) {
                 Icon(
                     if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Me gusta",
                     tint = Nocturne.Lavender,
-                    modifier = Modifier.clip(CircleShape).clickable { LibraryStore.toggleFavorite(song.id) }.padding(10.dp).size(26.dp),
+                    modifier = Modifier.clip(CircleShape).clickable { actions.toggleFavorite(song.id) }.padding(10.dp).size(26.dp),
                 )
             }
 

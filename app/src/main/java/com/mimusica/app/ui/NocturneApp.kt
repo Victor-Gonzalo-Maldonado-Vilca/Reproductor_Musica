@@ -1,5 +1,7 @@
 package com.mimusica.app.ui
 
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Favorite
 import com.mimusica.app.ui.screens.StatsScreen
 import androidx.compose.material.icons.rounded.LibraryMusic
 import android.Manifest
@@ -96,6 +98,8 @@ class AppActions(
     val back: () -> Unit,
     val showNews: () -> Unit,
     val openStats: () -> Unit,
+    /** Marca o quita Me gusta y lo avisa con un mensaje. */
+    val toggleFavorite: (songId: Long) -> Unit,
 )
 
 /** Contenido de un aviso: el texto y el ícono que se dibujan en [NocturneToast]. */
@@ -155,6 +159,11 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
                     stats -> stats = false
                     else -> tab = Tab.Home
                 }
+            },
+            toggleFavorite = { id ->
+                LibraryStore.toggleFavorite(id)
+                if (LibraryStore.isFavorite(id)) notify("Agregada a Me gusta", Icons.Rounded.Favorite)
+                else notify("Quitada de Me gusta", Icons.Rounded.FavoriteBorder)
             },
             openStats = { nowPlaying = false; stack.clear(); stats = true },
             showNews = {
@@ -322,6 +331,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
             song = m.song,
             fromPlaylistId = m.playlistId,
             onDismiss = { songMenu = null },
+            onToggleFavorite = { actions.toggleFavorite(m.song.id) },
             onPlayNext = {
                 PlayerController.playNext(m.song)
                 actions.notify("Sonará a continuación", Icons.AutoMirrored.Rounded.PlaylistPlay)

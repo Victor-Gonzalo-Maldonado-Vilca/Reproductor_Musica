@@ -101,6 +101,7 @@ fun SongOptionsSheet(
     song: Song,
     fromPlaylistId: Long?,
     onDismiss: () -> Unit,
+    onToggleFavorite: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
     onSpeed: () -> Unit,
@@ -139,7 +140,7 @@ fun SongOptionsSheet(
                     if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     if (fav) "Quitar de Me gusta" else "Agregar a Me gusta",
                     tint = if (fav) Nocturne.Lavender else Nocturne.TextSecondary,
-                    modifier = Modifier.clip(CircleShape).clickable { LibraryStore.toggleFavorite(song.id) }
+                    modifier = Modifier.clip(CircleShape).clickable(onClick = onToggleFavorite)
                         .padding(12.dp).size(24.dp),
                 )
             }
