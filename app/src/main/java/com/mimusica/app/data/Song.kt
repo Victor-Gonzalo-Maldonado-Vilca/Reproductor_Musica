@@ -73,6 +73,16 @@ sealed interface Collection {
         override val key get() = "artist:$name"
     }
 
+    /** Artista de la música online (Google Drive). */
+    data class OnlineArtist(val name: String) : Collection {
+        override val key get() = "online_artist:$name"
+    }
+
+    /** Álbum (o subcarpeta) de la música online. */
+    data class OnlineAlbum(val name: String) : Collection {
+        override val key get() = "online_album:$name"
+    }
+
     companion object {
         fun fromKey(key: String): Collection? {
             val value = key.substringAfter(":")
@@ -84,6 +94,8 @@ sealed interface Collection {
                 key.startsWith("playlist:") -> value.toLongOrNull()?.let { UserPlaylist(it) }
                 key.startsWith("album:") -> value.toLongOrNull()?.let { AlbumOf(it) }
                 key.startsWith("artist:") -> ArtistOf(value)
+                key.startsWith("online_artist:") -> OnlineArtist(value)
+                key.startsWith("online_album:") -> OnlineAlbum(value)
                 else -> null
             }
         }

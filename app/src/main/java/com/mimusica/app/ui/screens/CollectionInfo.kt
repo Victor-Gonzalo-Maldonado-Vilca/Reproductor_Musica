@@ -3,6 +3,7 @@ package com.mimusica.app.ui.screens
 import com.mimusica.app.data.Collection
 import com.mimusica.app.data.LibraryStore
 import com.mimusica.app.data.MusicRepository
+import com.mimusica.app.data.OnlineMusic
 import com.mimusica.app.data.Song
 
 /** Datos listos para mostrar de cualquier colección (playlist, álbum, artista...). */
@@ -25,6 +26,7 @@ data class CollectionInfo(
             is Collection.UserPlaylist -> "TU PLAYLIST"
             is Collection.AlbumOf -> "ÁLBUM"
             is Collection.ArtistOf -> "ARTISTA"
+            is Collection.OnlineArtist, is Collection.OnlineAlbum -> "EN TU NUBE"
         }
 }
 
@@ -54,6 +56,12 @@ fun resolve(collection: Collection): CollectionInfo? {
         }
         is Collection.AlbumOf -> all.filter { it.albumId == collection.albumId }.takeIf { it.isNotEmpty() }?.let {
             CollectionInfo(collection, it.first().album, "Álbum", it.first().artist, it)
+        }
+        is Collection.OnlineArtist -> OnlineMusic.songs.filter { it.artist == collection.name }.takeIf { it.isNotEmpty() }?.let {
+            CollectionInfo(collection, collection.name, "Artista", collection.name, it)
+        }
+        is Collection.OnlineAlbum -> OnlineMusic.songs.filter { it.album == collection.name }.takeIf { it.isNotEmpty() }?.let {
+            CollectionInfo(collection, collection.name, "Álbum", it.first().artist, it)
         }
         is Collection.ArtistOf -> all.filter { it.artist == collection.name }.takeIf { it.isNotEmpty() }?.let {
             CollectionInfo(collection, collection.name, "Artista", collection.name, it)

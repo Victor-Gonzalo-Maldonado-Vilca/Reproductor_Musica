@@ -191,7 +191,11 @@ fun PlaylistDetailScreen(collection: Collection, actions: AppActions, contentPad
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         buildAnnotatedString {
-                            append(if (collection is Collection.AlbumOf || collection is Collection.ArtistOf) "De  " else "Creado por  ")
+                            append(
+                                if (collection is Collection.AlbumOf || collection is Collection.ArtistOf ||
+                                    collection is Collection.OnlineAlbum || collection is Collection.OnlineArtist
+                                ) "De  " else "Creado por  ",
+                            )
                             withStyle(SpanStyle(color = Nocturne.TextPrimary, fontWeight = FontWeight.SemiBold)) { append(info.owner) }
                         },
                         color = Nocturne.TextSecondary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,

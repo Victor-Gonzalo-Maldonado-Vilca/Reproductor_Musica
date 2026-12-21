@@ -43,6 +43,8 @@ import com.mimusica.app.ui.AppActions
 import com.mimusica.app.data.Collection
 import com.mimusica.app.data.LibraryStore
 import com.mimusica.app.data.MusicRepository
+import com.mimusica.app.data.OnlineMusic
+import com.mimusica.app.ui.components.Tab
 import com.mimusica.app.data.Song
 import com.mimusica.app.playback.PlayerController
 import com.mimusica.app.ui.components.Artwork
@@ -65,6 +67,10 @@ fun SearchScreen(actions: AppActions, contentPadding: PaddingValues) {
     else all.filter { it.title.norm().contains(q) || it.artist.norm().contains(q) || it.album.norm().contains(q) }
     val artists = if (q.isEmpty()) emptyList() else MusicRepository.artists.filter { it.name.norm().contains(q) }.take(8)
     val albums = if (q.isEmpty()) emptyList() else MusicRepository.albums.filter { it.title.norm().contains(q) }.take(8)
+    // También busca en la música online (Google Drive), en su propia sección.
+    val cloud = if (q.isEmpty()) emptyList() else OnlineMusic.songs
+        .filter { it.title.norm().contains(q) || it.artist.norm().contains(q) || it.album.norm().contains(q) }
+        .sortedBy { it.title.lowercase() }
 
     LazyColumn(contentPadding = contentPadding) {
         item {
@@ -135,6 +141,26 @@ fun SearchScreen(actions: AppActions, contentPadding: PaddingValues) {
                     LibraryStore.addSearch(query)
                     actions.openCollection(Collection.AlbumOf(a.id))
                 }
+            }
+        }
+        if (cloud.isNotEmpty()) {
+            item {
+                SectionTitle(
+                    "En tu nube", Modifier.padding(top = 24.dp, bottom = 8.dp),
+                    action = if (cloud.size > 5) "Ver en Online" else null,
+                ) { actions.goToTab(Tab.Online) }
+            }
+            items(cloud.take(5), key = { "c" + it.id }) { s ->
+                SongRow(
+                    s, number = null,
+                    isCurrent = PlayerController.currentSongId == s.id,
+                    isPlaying = PlayerController.isPlaying,
+                    onClick = {
+                        LibraryStore.addSearch(query)
+                        PlayerController.play(cloud, cloud.indexOf(s))
+                    },
+                    onMore = { actions.songOptions(s, null) },
+                )
             }
         }
         item {

@@ -70,6 +70,7 @@ import com.mimusica.app.ui.screens.AddSongsSheet
 import com.mimusica.app.ui.screens.AddToPlaylistSheet
 import com.mimusica.app.ui.screens.ConfirmDialog
 import com.mimusica.app.ui.screens.HomeScreen
+import com.mimusica.app.ui.screens.OnlineScreen
 import com.mimusica.app.ui.screens.LibraryScreen
 import com.mimusica.app.ui.screens.NameDialog
 import com.mimusica.app.ui.screens.NewsSheet
@@ -296,6 +297,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
                         Tab.Home -> HomeScreen(actions, padding)
                         Tab.Search -> SearchScreen(actions, padding)
                         Tab.Library -> LibraryScreen(actions, padding)
+                        Tab.Online -> OnlineScreen(actions, padding)
                         Tab.Settings -> SettingsScreen(actions, padding, onRescan)
                     }
                 }

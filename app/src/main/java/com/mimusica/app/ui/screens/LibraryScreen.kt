@@ -1,8 +1,5 @@
 package com.mimusica.app.ui.screens
 
-import androidx.compose.material.icons.rounded.Cloud
-import com.mimusica.app.data.OnlineMusic
-import com.mimusica.app.data.OnlineState
 
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
@@ -93,7 +90,6 @@ import com.mimusica.app.ui.theme.Nocturne
 private enum class LibraryFilter(val label: String, val sorts: List<SortKey>) {
     Playlists("Playlists", emptyList()),
     Songs("Canciones", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Album, SortKey.Duration, SortKey.Plays)),
-    Online("Online", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Album, SortKey.Duration, SortKey.Plays)),
     Artists("Artistas", listOf(SortKey.Recent, SortKey.Name, SortKey.Count, SortKey.Plays)),
     Albums("Álbumes", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Count, SortKey.Plays)),
     Downloads("Descargas", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Duration, SortKey.Plays)),
@@ -172,7 +168,6 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
         LibraryFilter.Songs -> songs
         LibraryFilter.Downloads -> songs.filter { it.isDownload }
         LibraryFilter.WhatsApp -> MusicRepository.whatsappAudios
-        LibraryFilter.Online -> OnlineMusic.songs
         else -> emptyList()
     }.sortedForLibrary(sort)
     LazyColumn(contentPadding = contentPadding) {
@@ -210,7 +205,6 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
                         leading = when (f) {
                             LibraryFilter.WhatsApp -> Icons.Rounded.Share
                             LibraryFilter.Downloads -> Icons.Rounded.DownloadForOffline
-                            LibraryFilter.Online -> Icons.Rounded.Cloud
                             else -> null
                         }
 
@@ -237,7 +231,7 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
                 Spacer(Modifier.weight(1f))
                 // La cuadrícula es para playlists, álbumes y artistas; las canciones van siempre en lista.
                 if (songList.isEmpty() && filter != LibraryFilter.Songs && filter != LibraryFilter.Downloads &&
-                    filter != LibraryFilter.WhatsApp && filter != LibraryFilter.Online
+                    filter != LibraryFilter.WhatsApp
                 ) {
                     Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Nocturne.Surface).padding(3.dp)) {
                         ViewToggle(Icons.AutoMirrored.Rounded.ViewList, "Lista", !grid) { grid = false }
@@ -248,30 +242,6 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
         }
 
         when {
-            // Online no depende de la música del teléfono: va primero.
-            filter == LibraryFilter.Online -> {
-                item { OnlineHeader(actions) }
-                if (songList.isNotEmpty()) {
-                    item {
-                        PlayAllRow(
-                            songList.size,
-                            onPlay = { PlayerController.play(songList, 0) },
-                            onShuffle = { PlayerController.play(songList, shuffled = true) },
-                        )
-                    }
-                } else if (OnlineMusic.state == OnlineState.Idle && OnlineMusic.lastSync > 0) {
-                    item { InfoCard("La carpeta no tiene canciones. Sube archivos de música (MP3, FLAC, M4A…) a tu Drive.") }
-                }
-                items(songList, key = { "online" + it.id }) { song ->
-                    SongRow(
-                        song, number = null,
-                        isCurrent = PlayerController.currentSongId == song.id,
-                        isPlaying = PlayerController.isPlaying,
-                        onClick = { PlayerController.play(songList, songList.indexOf(song)) },
-                        onMore = { actions.songOptions(song, null) },
-                    )
-                }
-            }
             !MusicRepository.loaded -> item { InfoCard("Buscando música en tu teléfono…") }
             filter == LibraryFilter.Songs || filter == LibraryFilter.Downloads || filter == LibraryFilter.WhatsApp -> {
                 if (songList.isEmpty()) item {
@@ -319,7 +289,7 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
 
 /** "Reproducir" y "Aleatorio" para toda la lista, en el orden elegido. */
 @Composable
-private fun PlayAllRow(count: Int, onPlay: () -> Unit, onShuffle: () -> Unit) {
+internal fun PlayAllRow(count: Int, onPlay: () -> Unit, onShuffle: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -335,7 +305,7 @@ private fun PlayAllRow(count: Int, onPlay: () -> Unit, onShuffle: () -> Unit) {
 }
 
 @Composable
-private fun PillButton(icon: ImageVector, label: String, filled: Boolean, onClick: () -> Unit) {
+internal fun PillButton(icon: ImageVector, label: String, filled: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .clip(CircleShape)
@@ -354,7 +324,7 @@ private fun PillButton(icon: ImageVector, label: String, filled: Boolean, onClic
 /** Hoja "Ordenar por": elegir criterio; tocar el elegido otra vez invierte el sentido. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SortSheet(options: List<SortKey>, current: LibrarySort, onDismiss: () -> Unit, onPick: (LibrarySort) -> Unit) {
+internal fun SortSheet(options: List<SortKey>, current: LibrarySort, onDismiss: () -> Unit, onPick: (LibrarySort) -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -420,9 +390,9 @@ private fun playlistItems(): List<LibraryItem> {
         if (c is Collection.UserPlaylist) return@forEach
         result += LibraryItem(
             c, info.title,
-            if (c is Collection.ArtistOf) "Artista  •  ${info.songs.size} canciones"
+            if (c is Collection.ArtistOf || c is Collection.OnlineArtist) "Artista  •  ${info.songs.size} canciones"
             else "${info.kind}  •  ${info.owner}  •  ${info.songs.size} canciones",
-            info.cover, 0L, circle = c is Collection.ArtistOf, verified = c is Collection.ArtistOf,
+            info.cover, 0L, circle = c is Collection.ArtistOf || c is Collection.OnlineArtist, verified = c is Collection.ArtistOf,
         )
     }
     val playlists = LibraryStore.playlists.map { p ->

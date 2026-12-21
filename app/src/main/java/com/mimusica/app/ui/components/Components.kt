@@ -1,5 +1,7 @@
 package com.mimusica.app.ui.components
 
+import androidx.compose.material.icons.rounded.Cloud
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -397,6 +399,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
     Home("Inicio", Icons.Rounded.Home),
     Search("Buscar", Icons.Rounded.Search),
     Library("Biblioteca", Icons.Rounded.LibraryMusic),
+    Online("Online", Icons.Rounded.Cloud),
     Settings("Ajustes", Icons.Rounded.Tune),
 }
 

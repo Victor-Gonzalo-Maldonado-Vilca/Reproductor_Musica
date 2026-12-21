@@ -40,6 +40,12 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("9.0", "Pestaña Online", listOf(
+        "La música de tu nube tiene su propia pestaña en la barra de abajo, con su buscador.",
+        "Secciones Recién subidas, Artistas y Álbumes, y Todas las canciones con orden a elegir.",
+        "Actualizar, cambiar carpeta y desconectar, en el menú ⋮.",
+        "El buscador general también muestra resultados \"En tu nube\".",
+    )),
     Release("8.1", "Online sin pegar el enlace", listOf(
         "La carpeta de Drive puede venir incluida en la app: se conecta sola al instalarla, en cualquier teléfono.",
         "La música online se actualiza sola al abrir Nocturne, sin entrar a la pestaña.",
