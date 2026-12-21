@@ -30,7 +30,7 @@ fun PermissionScreen(denied: Boolean, onRequest: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF221B44), Nocturne.Background)))
+            .background(Brush.verticalGradient(listOf(Nocturne.TopGlow, Nocturne.Background)))
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

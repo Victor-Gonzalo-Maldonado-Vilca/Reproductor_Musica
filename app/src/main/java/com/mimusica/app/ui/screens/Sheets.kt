@@ -172,7 +172,7 @@ fun SongOptionsSheet(
             if (!song.isWhatsApp) {
                 SheetRow(Icons.Rounded.Edit, "Editar información") { onEdit() }
             }
-            SheetRow(Icons.Rounded.DeleteOutline, "Eliminar del dispositivo", tint = Color(0xFFFF8A9A)) { onDelete() }
+            SheetRow(Icons.Rounded.DeleteOutline, "Eliminar del dispositivo", tint = Nocturne.Danger) { onDelete() }
         }
     }
 }
@@ -425,7 +425,7 @@ fun SleepTimerSheet(onDismiss: () -> Unit, onChosen: (String) -> Unit) {
                 SheetRow(
                     Icons.Rounded.TimerOff,
                     "Desactivar temporizador",
-                    tint = Color(0xFFFF8A9A)
+                    tint = Nocturne.Danger
                 ) {
                     PlayerController.cancelSleepTimer()
                     onChosen("Temporizador desactivado")
@@ -668,7 +668,7 @@ fun ConfirmDialog(
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(
-                    confirm, color = Color(0xFFFF8A9A)
+                    confirm, color = Nocturne.Danger
                 )
             }
         },

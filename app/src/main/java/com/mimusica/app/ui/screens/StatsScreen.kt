@@ -259,7 +259,7 @@ private fun TimeCard(stats: PeriodStats, plays: Int, distinct: Int) {
             .padding(horizontal = 20.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF2A2350), Color(0xFF16303C))))
+            .background(Nocturne.Hero)
             .padding(20.dp),
     ) {
         Text("TIEMPO ESCUCHADO", color = Nocturne.Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
@@ -278,7 +278,7 @@ private fun TimeCard(stats: PeriodStats, plays: Int, distinct: Int) {
             Row(
                 Modifier
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f))
+                    .background(Nocturne.TextPrimary.copy(alpha = 0.08f))
                     .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

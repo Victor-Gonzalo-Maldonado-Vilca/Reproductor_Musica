@@ -146,7 +146,7 @@ fun HomeScreen(actions: AppActions, contentPadding: PaddingValues) {
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 16.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Brush.linearGradient(listOf(Color(0xFF2A2350), Color(0xFF16303C))))
+                        .background(Nocturne.Hero)
                         .padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

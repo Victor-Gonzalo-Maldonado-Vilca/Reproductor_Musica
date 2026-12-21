@@ -137,7 +137,7 @@ fun PlaylistDetailScreen(collection: Collection, actions: AppActions, contentPad
                     .clip(RoundedCornerShape(24.dp))
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0xFF1E2A35), Color(0xFF1A2230), Nocturne.Background),
+                            listOf(Nocturne.TopGlow2, Nocturne.Background, Nocturne.Background),
                         ),
                     )
                     .padding(top = 16.dp, bottom = 8.dp),

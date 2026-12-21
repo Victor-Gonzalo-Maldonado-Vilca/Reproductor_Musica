@@ -115,7 +115,7 @@ fun NowPlayingScreen(actions: AppActions) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF231C45), Color(0xFF141A26), Nocturne.Background)))
+            .background(Brush.verticalGradient(listOf(Nocturne.TopGlow, Nocturne.TopGlow2, Nocturne.Background)))
             // El reproductor se dibuja encima de las demás pantallas: sin esto, un toque en una zona
             // sin botón (la carátula, el título…) atravesaba y activaba lo que hay debajo.
             .pointerInput(Unit) { detectTapGestures { } },
@@ -381,11 +381,11 @@ private fun QueueRow(
         backgroundContent = {
             // Fondo rojo con papelera que aparece al deslizar.
             Row(
-                Modifier.fillMaxSize().background(Color(0xFF5A1E2A)).padding(horizontal = 24.dp),
+                Modifier.fillMaxSize().background(Nocturne.DangerDim).padding(horizontal = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (dismiss.dismissDirection == SwipeToDismissBoxValue.EndToStart) Arrangement.End else Arrangement.Start,
             ) {
-                Icon(Icons.Rounded.Delete, "Quitar", tint = Color(0xFFFF8A9A))
+                Icon(Icons.Rounded.Delete, "Quitar", tint = Nocturne.Danger)
             }
         },
         modifier = Modifier

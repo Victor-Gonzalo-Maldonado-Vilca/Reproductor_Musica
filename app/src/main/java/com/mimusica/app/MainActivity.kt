@@ -1,5 +1,6 @@
 package com.mimusica.app
 
+import com.mimusica.app.ui.theme.Nocturne
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -43,15 +44,19 @@ class MainActivity : ComponentActivity() {
         else Manifest.permission.READ_EXTERNAL_STORAGE
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
         super.onCreate(savedInstanceState)
         LibraryStore.init(this)
 
         setContent {
-            NocturneTheme {
+            NocturneTheme(LibraryStore.themeMode) {
+                // Íconos de la barra de estado y de navegación: claros sobre fondo oscuro y al revés.
+                val dark = Nocturne.isDark
+                LaunchedEffect(dark) {
+                    val transparent = android.graphics.Color.TRANSPARENT
+                    val style = if (dark) SystemBarStyle.dark(transparent)
+                    else SystemBarStyle.light(transparent, transparent)
+                    enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                }
                 val scope = rememberCoroutineScope()
                 var granted by remember { mutableStateOf(hasAudioPermission()) }
                 var denied by remember { mutableStateOf(false) }

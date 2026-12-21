@@ -364,7 +364,7 @@ fun CollectionMenuItems(collection: Collection, actions: AppActions, close: () -
             onClick = { actions.renamePlaylist(collection.id); close() },
         )
         DropdownMenuItem(
-            text = { Text("Eliminar playlist", color = Color(0xFFFF8A9A)) },
+            text = { Text("Eliminar playlist", color = Nocturne.Danger) },
             onClick = { actions.deletePlaylist(collection.id); close() },
         )
     }

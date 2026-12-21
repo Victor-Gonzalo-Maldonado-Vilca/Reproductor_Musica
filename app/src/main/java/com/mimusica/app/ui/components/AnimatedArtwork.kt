@@ -169,7 +169,7 @@ fun AnimatedArtwork(
                 val grosor = 6.dp.toPx()
                 // 1. El aro completo, tenue
                 drawCircle(
-                    color = Color.White.copy(alpha = 0.12f),
+                    color = Nocturne.TextPrimary.copy(alpha = 0.12f),
                     radius = r,
                     style = Stroke(width = grosor),
                 )
@@ -193,7 +193,7 @@ fun AnimatedArtwork(
                 val r = this.size.minDimension / 2f * 0.97f
                 val grosor = 4.dp.toPx()
                 drawCircle(
-                    color = Color.White.copy(alpha = 0.15f),
+                    color = Nocturne.TextPrimary.copy(alpha = 0.15f),
                     radius = r,
                     style = Stroke(width = grosor),
                 )
@@ -351,7 +351,7 @@ private fun ProgressBorder(progress: Float, cover: Dp) {
         val rr = center.x + half
         val b = center.y + half
         drawRoundRect(
-            Color.White.copy(alpha = 0.12f), topLeft = Offset(l, t), size = Size(half * 2, half * 2),
+            Nocturne.TextPrimary.copy(alpha = 0.12f), topLeft = Offset(l, t), size = Size(half * 2, half * 2),
             cornerRadius = CornerRadius(r), style = Stroke(stroke),
         )
         if (progress <= 0f) return@Canvas

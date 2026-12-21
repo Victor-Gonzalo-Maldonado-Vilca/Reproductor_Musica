@@ -1,5 +1,12 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Contrast
+import com.mimusica.app.ui.theme.ThemeMode
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -99,6 +106,7 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
         }
 
         item { Group("APARIENCIA") }
+        item { ThemePicker() }
         item {
             // Todo lo de la carátula vive en su propia hoja: Ajustes no crece al sumar efectos.
             val base = LibraryStore.artworkBase
@@ -205,6 +213,70 @@ const val PRIVACY_TEXT = """Nocturne reproduce los archivos de música guardados
 • No usamos internet, publicidad, analíticas ni compartimos datos con terceros.
 
 Si desinstalas la app, toda esta información se borra."""
+
+/** Tema: Sistema / Claro / Oscuro. El cambio se ve al instante. */
+@Composable
+private fun ThemePicker() {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Nocturne.Surface)
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Contrast, null, tint = Nocturne.Lavender, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Tema", color = Nocturne.TextPrimary, fontSize = 16.sp)
+                Text(
+                    if (LibraryStore.themeMode == ThemeMode.System) "Igual que el teléfono (ahora ${if (Nocturne.isDark) "oscuro" else "claro"})"
+                    else "Siempre ${LibraryStore.themeMode.label.lowercase()}",
+                    color = Nocturne.TextSecondary, fontSize = 13.sp,
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Nocturne.SurfaceHigh)
+                .padding(4.dp),
+        ) {
+            ThemeMode.entries.forEach { mode ->
+                val selected = mode == LibraryStore.themeMode
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) Nocturne.Surface else androidx.compose.ui.graphics.Color.Transparent)
+                        .clickable { LibraryStore.changeThemeMode(mode) }
+                        .padding(vertical = 9.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        when (mode) {
+                            ThemeMode.System -> Icons.Rounded.PhoneAndroid
+                            ThemeMode.Light -> Icons.Rounded.LightMode
+                            ThemeMode.Dark -> Icons.Rounded.DarkMode
+                        },
+                        null, modifier = Modifier.size(16.dp),
+                        tint = if (selected) Nocturne.Purple else Nocturne.TextSecondary,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        mode.label, fontSize = 14.sp,
+                        color = if (selected) Nocturne.TextPrimary else Nocturne.TextSecondary,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun Group(title: String) {

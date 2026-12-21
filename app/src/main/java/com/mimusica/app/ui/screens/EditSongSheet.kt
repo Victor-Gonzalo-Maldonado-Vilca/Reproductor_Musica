@@ -173,7 +173,7 @@ fun EditSongSheet(song: Song, onDismiss: () -> Unit, onSave: (SongTags, SongCove
                         cover != null -> "Portada nueva lista para guardar"
                         else -> "Toca la portada para cambiarla"
                     },
-                    color = if (coverError) Color(0xFFFF8A9A) else Nocturne.TextSecondary,
+                    color = if (coverError) Nocturne.Danger else Nocturne.TextSecondary,
                     fontSize = 13.sp,
                 )
             }

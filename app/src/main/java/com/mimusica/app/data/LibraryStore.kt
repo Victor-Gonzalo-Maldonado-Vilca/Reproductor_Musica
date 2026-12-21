@@ -1,5 +1,6 @@
 package com.mimusica.app.data
 
+import com.mimusica.app.ui.theme.ThemeMode
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
@@ -27,6 +28,15 @@ object LibraryStore {
         private set
     var skipShortTracks by mutableStateOf(true)
         private set
+
+    /** Tema de la app: Sistema (sigue al teléfono), Claro u Oscuro. */
+    var themeMode by mutableStateOf(ThemeMode.System)
+        private set
+
+    fun changeThemeMode(mode: ThemeMode) {
+        themeMode = mode
+        prefs.edit().putString("theme_mode", mode.name).apply()
+    }
 
     /** Subir y bajar el volumen suavemente al reproducir y pausar. */
     var smoothFade by mutableStateOf(true)
@@ -61,6 +71,7 @@ object LibraryStore {
         pinned = prefs.getStringSet("pinned", emptySet())!!.toSet()
         skipShortTracks = prefs.getBoolean("skip_short", true)
         smoothFade = prefs.getBoolean("smooth_fade", true)
+        themeMode = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme_mode", null) } ?: ThemeMode.System
         ListenStats.init(context)
         playbackSpeed = prefs.getFloat("playback_speed", 1f)
         recentSearches = runCatching {
