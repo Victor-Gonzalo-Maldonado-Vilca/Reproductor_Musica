@@ -131,7 +131,7 @@ private fun ranking(stats: PeriodStats): List<Pair<Song, Int>> {
     val ids = stats.plays.keys + stats.songMs.keys
     return ids.mapNotNull { id ->
         MusicRepository.song(id)?.takeIf { !it.isWhatsApp }?.let { it to (stats.plays[id] ?: 0) }
-    }.sortedWith(compareByDescending<Pair<Song, Int>> { it.second }.thenByDescending { stats.songMs[it.first.id] ?: 0 })
+    }.sortedWith(compareByDescending<Pair<Song, Int>> { it.second }.thenByDescending { stats.songMs[it.first.id] ?: 0L })
 }
 
 @Composable
