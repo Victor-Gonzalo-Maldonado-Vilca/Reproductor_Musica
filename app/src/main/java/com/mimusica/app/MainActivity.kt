@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
                         }
                         // Música online: se pone al día sola, sin tener que abrir la pestaña.
                         launch { OnlineMusic.refreshIfStale() }
+                        launch { com.mimusica.app.data.DriveAccount.reconnectCloud(applicationContext) }
                     }
                     WatchNewMusic(rescan)
                     NocturneApp(onRescan = rescan)

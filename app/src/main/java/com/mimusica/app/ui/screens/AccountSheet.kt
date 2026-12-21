@@ -86,6 +86,9 @@ fun AccountSheet(onDismiss: () -> Unit) {
         DriveAccount.busy = false
     }
 
+    // Al abrir Cuenta con sesión iniciada: si la cuenta de Nocturne no está conectada, se conecta sola.
+    LaunchedEffect(DriveAccount.email) { DriveAccount.reconnectCloud(context) }
+
     LaunchedEffect(returnedTick) {
         if (returnedTick > 0) handle(DriveAccount.fromIntent(context, returned), pendingAdmin)
     }
@@ -129,8 +132,16 @@ fun AccountSheet(onDismiss: () -> Unit) {
                     if (CloudAccount.configured) {
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            if (CloudAccount.signedIn) "Cuenta de Nocturne conectada" else "Sin conexión con tu cuenta de Nocturne. ${CloudAccount.error}",
-                            color = if (CloudAccount.signedIn) Nocturne.Cyan else Nocturne.Danger, fontSize = 13.sp,
+                            when {
+                                CloudAccount.signedIn -> "Cuenta de Nocturne conectada"
+                                CloudAccount.error.isNotEmpty() -> "Sin conexión con tu cuenta de Nocturne. ${CloudAccount.error}"
+                                else -> "Conectando con tu cuenta de Nocturne…"
+                            },
+                            color = when {
+                                CloudAccount.signedIn -> Nocturne.Cyan
+                                CloudAccount.error.isNotEmpty() -> Nocturne.Danger
+                                else -> Nocturne.TextSecondary
+                            }, fontSize = 13.sp,
                         )
                     }
                     Spacer(Modifier.height(14.dp))

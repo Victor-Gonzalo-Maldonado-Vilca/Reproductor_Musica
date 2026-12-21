@@ -107,10 +107,19 @@ object DriveAccount {
     suspend fun startSignIn(context: Context): AuthStep = authorize(context, SCOPE_EMAIL, SCOPE_PROFILE)
     suspend fun startAdmin(context: Context): AuthStep = authorize(context, SCOPE_DRIVE)
 
+    /**
+     * Si ya hay sesión de Google pero todavía no se entró a la cuenta de Nocturne (por ejemplo, tras instalar
+     * una versión nueva), se conecta sola y sin preguntar nada. No cambia tu nombre.
+     */
+    suspend fun reconnectCloud(context: Context) {
+        if (email == null || !CloudAccount.configured || CloudAccount.signedIn || CloudAccount.connecting) return
+        (authorize(context, SCOPE_EMAIL, SCOPE_PROFILE) as? AuthStep.Done)?.let { completeSignIn(it.token, updateName = false) }
+    }
+
     // ---------------- Con el permiso concedido ----------------
 
     /** Con el permiso de correo ya dado: averigua quién es y guarda la sesión. */
-    suspend fun completeSignIn(token: String): Boolean {
+    suspend fun completeSignIn(token: String, updateName: Boolean = true): Boolean {
         val info = withContext(Dispatchers.IO) {
             runCatching {
                 val c = URL("https://www.googleapis.com/oauth2/v3/userinfo").openConnection() as HttpURLConnection
@@ -124,7 +133,7 @@ object DriveAccount {
         // El nombre de la cuenta pasa a ser tu nombre en la app (lo puedes cambiar después en Ajustes).
         val name = info.optString("name").trim().takeIf { it.isNotEmpty() }
         displayName = name
-        name?.let { LibraryStore.saveUserName(it) }
+        if (updateName) name?.let { LibraryStore.saveUserName(it) }
         // Misma sesión de Google, ahora también en tu cuenta de Nocturne (nube).
         CloudAccount.link(token, mail, name)
         return true

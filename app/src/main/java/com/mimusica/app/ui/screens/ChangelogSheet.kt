@@ -40,6 +40,10 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("14.2", "Cuenta de Nocturne, automática", listOf(
+        "Si ya tenías la sesión de Google iniciada, la app entra sola a tu cuenta de Nocturne al abrirse, sin tener que cerrar sesión.",
+        "Ajustes → Cuenta muestra \"Conectando…\" mientras lo hace, y el motivo si falla.",
+    )),
     Release("14.1", "Online no se queda cargando", listOf(
         "Arreglo: la pestaña Online podía quedarse en \"Leyendo tu carpeta de Drive…\" para siempre si la lectura se cortaba (por ejemplo, al cambiar de pestaña) o fallaba de forma inesperada.",
         "Ahora, si se corta vuelve a su estado normal, y si falla muestra el motivo con el botón de reintentar.",

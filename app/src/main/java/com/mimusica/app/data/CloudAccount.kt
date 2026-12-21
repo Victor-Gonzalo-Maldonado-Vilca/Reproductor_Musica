@@ -34,6 +34,10 @@ object CloudAccount {
 
     val signedIn get() = uid != null
 
+    /** Se está conectando ahora mismo. */
+    var connecting by mutableStateOf(false)
+        private set
+
     fun init(context: Context) {
         if (!configured) return
         if (FirebaseApp.getApps(context).isEmpty()) {
@@ -54,6 +58,7 @@ object CloudAccount {
     suspend fun link(googleAccessToken: String, email: String, name: String?) {
         if (!configured) return
         error = ""
+        connecting = true
         try {
             val auth = FirebaseAuth.getInstance()
             val user = auth.signInWithCredential(GoogleAuthProvider.getCredential(null, googleAccessToken)).await().user
@@ -68,6 +73,8 @@ object CloudAccount {
             uid = user.uid
         } catch (e: Exception) {
             error = e.message ?: "No se pudo conectar con la nube"
+        } finally {
+            connecting = false
         }
     }
 
