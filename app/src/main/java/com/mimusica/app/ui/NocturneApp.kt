@@ -9,6 +9,9 @@ import androidx.compose.material.icons.rounded.Favorite
 import com.mimusica.app.ui.screens.StatsScreen
 import com.mimusica.app.data.DriveAccount
 import com.mimusica.app.data.DriveAdmin
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.size
@@ -363,25 +366,41 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
             NocturneToast(data.visuals.message, (data.visuals as? ToastVisuals)?.icon)
         }
 
-        // Burbuja de carga: aparece en la esquina mientras se sube, edita o elimina algo en tu Drive.
+        // Burbuja de progreso: aparece en la esquina mientras se sube, edita o elimina algo en tu Drive.
         AnimatedVisibility(
             visible = DriveAdmin.working > 0,
             enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(),
             exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(),
             modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 10.dp, end = 14.dp),
         ) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .shadow(12.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Nocturne.Purple, spotColor = Nocturne.Cyan)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(Nocturne.Surface),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.material3.CircularProgressIndicator(
-                    modifier = Modifier.size(44.dp), color = Nocturne.Cyan, trackColor = Color.Transparent, strokeWidth = 3.dp,
-                )
-                Icon(Icons.Rounded.CloudUpload, "Trabajando en tu Drive", tint = Nocturne.Cyan, modifier = Modifier.size(20.dp))
+            val p = DriveAdmin.progress
+            val animated by androidx.compose.animation.core.animateFloatAsState(p.coerceAtLeast(0f), label = "progreso")
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier
+                        .size(48.dp)
+                        .shadow(12.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Nocturne.Purple, spotColor = Nocturne.Cyan)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(Nocturne.Surface),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (p >= 0f) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            progress = { animated },
+                            modifier = Modifier.size(48.dp), color = Nocturne.Cyan,
+                            trackColor = Nocturne.SurfaceHigher, strokeWidth = 3.dp,
+                        )
+                        Text("${(animated * 100).toInt()}", color = Nocturne.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    } else {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            modifier = Modifier.size(48.dp), color = Nocturne.Cyan, trackColor = Color.Transparent, strokeWidth = 3.dp,
+                        )
+                        Icon(Icons.Rounded.CloudUpload, "Trabajando en tu Drive", tint = Nocturne.Cyan, modifier = Modifier.size(20.dp))
+                    }
+                }
+                if (DriveAdmin.label.isNotEmpty()) {
+                    Text(DriveAdmin.label, color = Nocturne.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+                }
             }
         }
     }
