@@ -8,6 +8,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Favorite
 import com.mimusica.app.ui.screens.StatsScreen
 import com.mimusica.app.data.DriveAccount
+import com.mimusica.app.data.SongLinks
 import com.mimusica.app.data.DriveAdmin
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.sp
@@ -272,6 +273,10 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
             notify(com.mimusica.app.data.OnlineStorage.notice, Icons.Rounded.Cloud)
         }
     }
+    // Canciones repetidas entre la nube y el teléfono: se juntan sus escuchas y Me gusta en una sola.
+    val linked = SongLinks.links
+    LaunchedEffect(linked) { LibraryStore.mergeLinked(linked) }
+
     LaunchedEffect(PlayerController.openPlayerRequests) {
         if (PlayerController.openPlayerRequests > 0) nowPlaying = true
     }

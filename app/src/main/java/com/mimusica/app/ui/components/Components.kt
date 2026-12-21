@@ -318,8 +318,8 @@ fun SongRow(
         // Canción online descargada (✓) o bajándose ahora (círculo de progreso).
         if (song.isOnline) {
             when {
-                OnlineStorage.isDownloaded(song) -> Icon(
-                    Icons.Rounded.DownloadDone, "Descargada", tint = Nocturne.Cyan,
+                com.mimusica.app.data.SongLinks.onDevice(song) -> Icon(
+                    Icons.Rounded.DownloadDone, "En tu teléfono", tint = Nocturne.Cyan,
                     modifier = Modifier.padding(start = 6.dp).size(18.dp),
                 )
                 OnlineStorage.queue.firstOrNull() == song.driveId -> androidx.compose.material3.CircularProgressIndicator(

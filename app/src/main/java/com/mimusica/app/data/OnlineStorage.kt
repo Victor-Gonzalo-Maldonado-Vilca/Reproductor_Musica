@@ -197,7 +197,7 @@ object OnlineStorage {
     }
 
     fun download(songs: List<Song>) {
-        val ids = songs.filter { it.isOnline }.map { it.driveId }.filter { it !in downloaded && it !in queue }
+        val ids = songs.filter { it.isOnline && !SongLinks.hasLocal(it) }.map { it.driveId }.filter { it !in downloaded && it !in queue }
         if (ids.isEmpty()) {
             say(if (songs.size == 1) "Ya está descargada" else "Ya está todo descargado")
             return

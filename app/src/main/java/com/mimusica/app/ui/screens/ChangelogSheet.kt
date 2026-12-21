@@ -40,6 +40,11 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("13.2", "Canciones repetidas, unidas", listOf(
+        "Si una canción de tu nube también está en el teléfono (por ejemplo, una que descargaste), Nocturne la reconoce por artista y título.",
+        "Se marca con ✓ en Online y ya no se vuelve a descargar.",
+        "Sus escuchas, el Top 50, las Estadísticas, los Me gusta y los recientes se cuentan como una sola canción.",
+    )),
     Release("13.1", "Pendientes, donde corresponde", listOf(
         "Biblioteca: nueva pestaña \"Pendientes\" con las canciones del teléfono que no tienen artista. Solo aparece si hay alguna.",
         "Online: \"Pendientes\" ahora solo lo ve el administrador, que es quien puede completarlas en Drive.",

@@ -23,7 +23,7 @@ object CoverTiers {
             .associate { (rank, id) -> id to rank }
     }
 
-    fun of(songId: Long): CoverTier = when (ranks.value[songId]) {
+    fun of(songId: Long): CoverTier = when (ranks.value[SongLinks.canonical(songId)]) {
         null -> CoverTier.Normal
         in 0 until GOLD_COUNT -> CoverTier.Gold
         else -> CoverTier.Celeste

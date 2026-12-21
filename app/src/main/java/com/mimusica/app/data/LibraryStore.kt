@@ -172,24 +172,48 @@ object LibraryStore {
     }
 
     // ---------- Favoritos ----------
-    fun isFavorite(id: Long) = id in favorites
+    fun isFavorite(id: Long) = SongLinks.canonical(id) in favorites
 
-    fun toggleFavorite(id: Long) {
+    fun toggleFavorite(songId: Long) {
+        val id = SongLinks.canonical(songId)
         favorites = if (id in favorites) favorites - id else listOf(id) + favorites
         writeIds("favorites", favorites)
     }
 
     // ---------- Historial ----------
-    fun addRecent(id: Long) {
+    fun addRecent(songId: Long) {
+        val id = SongLinks.canonical(songId)
         recents = (listOf(id) + (recents - id)).take(50)
         writeIds("recents", recents)
     }
 
     // ---------- Más escuchadas ----------
-    fun addPlay(id: Long) {
+    fun addPlay(songId: Long) {
+        val id = SongLinks.canonical(songId)
         playCounts = playCounts + (id to (playCounts[id] ?: 0) + 1)
         // JSONObject necesita claves de texto: con claves Long la app se cerraría.
         prefs.edit().putString("play_counts", JSONObject(playCounts.mapKeys { it.key.toString() }).toString()).apply()
+    }
+
+    /**
+     * Junta lo que se contó por separado para una canción de la nube y su copia del teléfono: escuchas,
+     * Me gusta y recientes pasan al id de la copia del teléfono. Se puede repetir sin problema.
+     */
+    fun mergeLinked(links: Map<Long, Long>) {
+        if (links.isEmpty()) return
+        var counts = playCounts
+        links.forEach { (online, local) ->
+            val n = counts[online] ?: return@forEach
+            counts = counts - online + (local to (counts[local] ?: 0) + n)
+        }
+        if (counts != playCounts) {
+            playCounts = counts
+            prefs.edit().putString("play_counts", JSONObject(playCounts.mapKeys { it.key.toString() }).toString()).apply()
+        }
+        val fav = favorites.map { links[it] ?: it }.distinct()
+        if (fav != favorites) { favorites = fav; writeIds("favorites", favorites) }
+        val rec = recents.map { links[it] ?: it }.distinct()
+        if (rec != recents) { recents = rec; writeIds("recents", recents) }
     }
 
     /** Ids de todas las canciones escuchadas, de la más a la menos reproducida. */

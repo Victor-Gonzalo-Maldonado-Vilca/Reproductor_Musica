@@ -254,7 +254,7 @@ fun PlaylistDetailScreen(collection: Collection, actions: AppActions, contentPad
                 }
                 // Álbum o artista online: bajar todo al teléfono.
                 if (songs.isNotEmpty() && songs.all { it.isOnline }) {
-                    val all = songs.all { OnlineStorage.isDownloaded(it) }
+                    val all = songs.all { com.mimusica.app.data.SongLinks.onDevice(it) }
                     val busy = songs.any { OnlineStorage.isQueued(it) }
                     Spacer(Modifier.width(8.dp))
                     CircleIconButton(

@@ -56,6 +56,7 @@ import com.mimusica.app.data.DayListen
 import com.mimusica.app.data.LibraryStore
 import com.mimusica.app.data.ListenStats
 import com.mimusica.app.data.MusicRepository
+import com.mimusica.app.data.SongLinks
 import com.mimusica.app.data.Song
 import com.mimusica.app.playback.PlayerController
 import com.mimusica.app.ui.AppActions
@@ -134,10 +135,14 @@ private fun formatTime(ms: Long): String {
 
 /** Ranking de canciones: por reproducciones y, a igualdad, por tiempo. Sin las borradas ni WhatsApp. */
 private fun ranking(stats: PeriodStats): List<Pair<Song, Int>> {
-    val ids = stats.plays.keys + stats.songMs.keys
-    return ids.mapNotNull { id ->
-        MusicRepository.song(id)?.takeIf { !it.isWhatsApp }?.let { it to (stats.plays[id] ?: 0) }
-    }.sortedWith(compareByDescending<Pair<Song, Int>> { it.second }.thenByDescending { stats.songMs[it.first.id] ?: 0L })
+    // Una canción de la nube y su copia en el teléfono cuentan como una sola.
+    val plays = HashMap<Long, Int>()
+    stats.plays.forEach { (id, n) -> SongLinks.canonical(id).let { plays[it] = (plays[it] ?: 0) + n } }
+    val ms = HashMap<Long, Long>()
+    stats.songMs.forEach { (id, t) -> SongLinks.canonical(id).let { ms[it] = (ms[it] ?: 0L) + t } }
+    return (plays.keys + ms.keys).mapNotNull { id ->
+        MusicRepository.song(id)?.takeIf { !it.isWhatsApp }?.let { it to (plays[id] ?: 0) }
+    }.sortedWith(compareByDescending<Pair<Song, Int>> { it.second }.thenByDescending { ms[it.first.id] ?: 0L })
 }
 
 @Composable

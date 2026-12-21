@@ -189,8 +189,8 @@ fun SongOptionsSheet(
             if (song.isOnline) {
                 // Descargar al teléfono: queda como una canción más de tu biblioteca.
                 when {
-                    OnlineStorage.isDownloaded(song) ->
-                        SheetRow(Icons.Rounded.DownloadDone, "Ya está en tu teléfono (Descargas/Nocturne)", tint = Nocturne.Cyan) { onDismiss() }
+                    com.mimusica.app.data.SongLinks.onDevice(song) ->
+                        SheetRow(Icons.Rounded.DownloadDone, "Ya está en tu teléfono", tint = Nocturne.Cyan) { onDismiss() }
                     OnlineStorage.isQueued(song) -> {
                         val pct = if (OnlineStorage.queue.firstOrNull() == song.driveId) " ${(OnlineStorage.progress * 100).toInt()}%" else ""
                         SheetRow(Icons.Rounded.Close, "Descargando…$pct  (tocar para cancelar)") {

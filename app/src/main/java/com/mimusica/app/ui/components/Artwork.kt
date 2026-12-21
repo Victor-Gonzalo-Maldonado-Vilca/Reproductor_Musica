@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import com.mimusica.app.data.OnlineStorage
+import com.mimusica.app.data.SongLinks
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Icon
@@ -167,7 +168,7 @@ fun Artwork(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (OnlineStorage.isDownloaded(song)) Icons.Rounded.DownloadDone else Icons.Rounded.Cloud,
+                    if (SongLinks.onDevice(song)) Icons.Rounded.DownloadDone else Icons.Rounded.Cloud,
                     null, tint = Nocturne.Cyan, modifier = Modifier.size(b * 0.58f),
                 )
             }
