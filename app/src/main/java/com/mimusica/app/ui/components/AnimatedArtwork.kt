@@ -214,7 +214,7 @@ fun AnimatedArtwork(
         if (border) ProgressBorder(songProgress, inner)
         when (base) {
             ArtworkBase.Cover -> Box(layer.size(inner).clip(shape)) {
-                Artwork(song, inner, corner = 28.dp)
+                Artwork(song, inner, corner = 28.dp, rankColors = true)
                 if (shine) ShineOverlay(playing)
                 if (bars) EqualizerOverlay(playing)
             }
@@ -447,7 +447,7 @@ private fun VinylDisc(song: Song?, size: Dp, modifier: Modifier = Modifier) {
         }
         // Etiqueta: la carátula, pequeña y redonda
         val label = size * LABEL_RATIO
-        Artwork(song, label, corner = label / 2)
+        Artwork(song, label, corner = label / 2, rankColors = true)
         // Agujero central
         Box(Modifier.size(size * 0.04f).clip(CircleShape).background(Nocturne.Background))
     }

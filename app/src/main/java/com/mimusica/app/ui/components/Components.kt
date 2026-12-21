@@ -260,7 +260,7 @@ fun SongRow(
     ) {
         if (isCurrent) {
             Box(contentAlignment = Alignment.Center) {
-                Artwork(song, 48.dp, corner = 8.dp)
+                Artwork(song, 48.dp, corner = 8.dp, rankColors = true)
                 if (isPlaying) {
                     Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.45f)))
                     WaveBars(Modifier.size(22.dp), Brush.linearGradient(listOf(Nocturne.Cyan, Nocturne.Cyan)))
@@ -276,7 +276,7 @@ fun SongRow(
             )
             Spacer(Modifier.width(14.dp))
         } else {
-            Artwork(song, 48.dp, corner = 8.dp)
+            Artwork(song, 48.dp, corner = 8.dp, rankColors = true)
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -363,7 +363,7 @@ fun MiniPlayer(
                 contentAlignment = Alignment.Center,
             ) {
                 val art = rememberAlbumArt(song)
-                if (art != null) Artwork(song, 46.dp, corner = 10.dp)
+                if (art != null) Artwork(song, 46.dp, corner = 10.dp, rankColors = true)
                 else WaveBars(Modifier.size(22.dp), Brush.linearGradient(listOf(Nocturne.Cyan, Nocturne.Cyan)))
             }
             Spacer(Modifier.width(12.dp))

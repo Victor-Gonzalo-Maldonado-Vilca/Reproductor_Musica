@@ -8,6 +8,7 @@ import android.util.LruCache
 import android.util.Size
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -30,6 +31,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mimusica.app.data.CoverTier
+import com.mimusica.app.data.CoverTiers
 import com.mimusica.app.data.Song
 import com.mimusica.app.ui.theme.Nocturne
 import kotlinx.coroutines.Dispatchers
@@ -81,6 +84,17 @@ fun rememberAlbumArt(song: Song?): ImageBitmap? {
     return art
 }
 
+/** Top 20: dorado. */
+private val GoldColors = listOf(Color(0xFFFFE59A), Color(0xFFE8B33A), Color(0xFF9C6A12))
+/** Puestos 21 a 50: celeste, en la línea de Descargas. */
+private val CelesteColors = listOf(Color(0xFF9BEFFF), Color(0xFF22B8CF), Color(0xFF0F766E))
+
+private fun tierColors(tier: CoverTier): List<Color>? = when (tier) {
+    CoverTier.Gold -> GoldColors
+    CoverTier.Celeste -> CelesteColors
+    CoverTier.Normal -> null
+}
+
 fun gradientFor(seed: Any?): Brush {
     val colors = Nocturne.CoverGradients[(seed.hashCode().absoluteValue) % Nocturne.CoverGradients.size]
     return Brush.linearGradient(colors)
@@ -89,6 +103,10 @@ fun gradientFor(seed: Any?): Brush {
 /**
  * Portada cuadrada redondeada. Muestra la carátula del archivo si existe;
  * si no, un degradado con un ícono, al estilo del diseño.
+ *
+ * Con [rankColors] (solo donde la portada representa a UNA canción) se marca su puesto en
+ * "Tus más escuchadas": las 20 primeras en dorado y hasta la 50 en celeste. Sin imagen, el
+ * degradado toma ese color; con imagen, se le pone un borde fino de ese color.
  */
 @Composable
 fun Artwork(
@@ -98,17 +116,28 @@ fun Artwork(
     corner: Dp = 10.dp,
     fallbackIcon: ImageVector = Icons.Rounded.GraphicEq,
     fallbackBrush: Brush? = null,
+    rankColors: Boolean = false,
 ) {
     val art = rememberAlbumArt(song)
+    val tier = if (rankColors && song != null) CoverTiers.of(song.id) else CoverTier.Normal
+    val tint = tierColors(tier)
+    val shape = RoundedCornerShape(corner)
     Box(
         modifier
             .size(size)
-            .clip(RoundedCornerShape(corner))
-            .background(fallbackBrush ?: gradientFor(song?.albumId)),
+            .clip(shape)
+            .background(fallbackBrush ?: tint?.let { Brush.linearGradient(it) } ?: gradientFor(song?.albumId)),
         contentAlignment = Alignment.Center,
     ) {
         if (art != null) {
             Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            if (tint != null) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .border((size * 0.035f).coerceIn(1.5.dp, 4.dp), Brush.linearGradient(tint), shape),
+                )
+            }
         } else {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.15f)))
             Icon(fallbackIcon, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(size * 0.42f))

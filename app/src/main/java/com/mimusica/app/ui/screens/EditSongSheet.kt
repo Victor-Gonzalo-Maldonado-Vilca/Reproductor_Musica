@@ -148,7 +148,7 @@ fun EditSongSheet(song: Song, onDismiss: () -> Unit, onSave: (SongTags, SongCove
                         if (picked != null) {
                             Image(picked.preview.asImageBitmap(), "Portada nueva", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         } else {
-                            Artwork(song, 176.dp, corner = 22.dp)
+                            Artwork(song, 176.dp, corner = 22.dp, rankColors = true)
                         }
                     }
                     // Botón de cámara en la esquina, como en los perfiles.

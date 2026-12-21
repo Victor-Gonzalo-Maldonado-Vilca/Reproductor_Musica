@@ -294,7 +294,7 @@ fun NowPlayingScreen(actions: AppActions) {
             ) {
                 Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f).navigationBarsPadding()) {
                     Row(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Artwork(playing, 44.dp, corner = 8.dp)
+                        Artwork(playing, 44.dp, corner = 8.dp, rankColors = true)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(playing.title, color = Nocturne.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -401,7 +401,7 @@ private fun QueueRow(
                 .padding(start = 24.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(song, 44.dp, corner = 8.dp)
+            Artwork(song, 44.dp, corner = 8.dp, rankColors = true)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(song.title, color = if (current) Nocturne.Lavender else Nocturne.TextPrimary, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

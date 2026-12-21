@@ -274,7 +274,7 @@ private fun QuickTile(
 @Composable
 private fun SongCard(song: Song, onClick: () -> Unit) {
     Column(Modifier.width(150.dp).clickable(onClick = onClick)) {
-        Artwork(song, 150.dp, corner = 14.dp)
+        Artwork(song, 150.dp, corner = 14.dp, rankColors = true)
         Spacer(Modifier.height(8.dp))
         Text(song.title, color = Nocturne.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(song.artist, color = Nocturne.TextSecondary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

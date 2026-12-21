@@ -145,7 +145,7 @@ fun SongOptionsSheet(
                 Modifier.padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Artwork(song, 56.dp, corner = 12.dp)
+                Artwork(song, 56.dp, corner = 12.dp, rankColors = true)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -362,7 +362,7 @@ fun NewsSheet(songs: List<Song>, onDismiss: () -> Unit, onPlay: (List<Song>, Int
                                 .padding(horizontal = 24.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Artwork(song, 44.dp, corner = 8.dp)
+                            Artwork(song, 44.dp, corner = 8.dp, rankColors = true)
                             Spacer(Modifier.width(14.dp))
                             Column {
                                 Text(
@@ -578,7 +578,7 @@ fun AddSongsSheet(playlistId: Long, onDismiss: () -> Unit, onDone: (String) -> U
                             .padding(horizontal = 24.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Artwork(song, 44.dp, corner = 8.dp)
+                        Artwork(song, 44.dp, corner = 8.dp, rankColors = true)
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(

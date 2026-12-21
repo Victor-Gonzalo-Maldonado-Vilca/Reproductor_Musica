@@ -40,6 +40,10 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("7.1", "Portadas de tus favoritas", listOf(
+        "Tus 20 canciones más escuchadas llevan portada dorada; de la 21 a la 50, celeste.",
+        "Si la canción trae imagen, se marca con un borde fino de ese color.",
+    )),
     Release("7.0", "Sonido", listOf(
         "Ecualizador de 5 bandas con 11 estilos (Rock, Pop, Más graves…) y uno personalizado.",
         "Crossfade: las canciones se funden entre sí, de 1 a 12 segundos.",

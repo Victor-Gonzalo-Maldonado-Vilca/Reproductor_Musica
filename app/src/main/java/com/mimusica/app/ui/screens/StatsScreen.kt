@@ -360,7 +360,7 @@ private fun TopSongCard(song: Song, plays: Int, ms: Long, title: String, onPlay:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            Artwork(song, 84.dp, corner = 16.dp)
+            Artwork(song, 84.dp, corner = 16.dp, rankColors = true)
             Box(
                 Modifier
                     .align(Alignment.TopStart)
