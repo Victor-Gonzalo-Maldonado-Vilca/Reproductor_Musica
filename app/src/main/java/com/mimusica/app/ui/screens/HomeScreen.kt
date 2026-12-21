@@ -56,6 +56,10 @@ import com.mimusica.app.ui.components.Artwork
 import com.mimusica.app.ui.components.GradientCircleButton
 import com.mimusica.app.ui.components.NocturneTopBar
 import com.mimusica.app.ui.components.SectionTitle
+import com.mimusica.app.data.OnlineMusic
+import com.mimusica.app.data.OnlineStorage
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.DownloadDone
 import com.mimusica.app.ui.components.Tab
 import com.mimusica.app.ui.theme.Nocturne
 import java.util.Calendar
@@ -66,6 +70,9 @@ fun HomeScreen(actions: AppActions, contentPadding: PaddingValues) {
     val songs = MusicRepository.songs
     val recents = LibraryStore.recents.mapNotNull { MusicRepository.song(it) }.take(12)
     val mostPlayed = LibraryStore.mostPlayed().mapNotNull { MusicRepository.song(it) }.take(12)
+    // Tu nube (Google Drive): lo último que subiste y lo que más escuchas de ahí.
+    val cloudNew = OnlineMusic.songs.sortedByDescending { it.dateAdded }.take(12)
+    val cloudTop = LibraryStore.mostPlayed().mapNotNull { id -> OnlineMusic.songs.firstOrNull { it.id == id } }.take(12)
     val newAlbums = MusicRepository.albums.sortedByDescending { a -> a.songs.maxOf { it.dateAdded } }.take(12)
     val artists = MusicRepository.artists.sortedByDescending { it.songs.size }.take(12)
     val hour = remember{mutableStateOf(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))}
@@ -217,6 +224,22 @@ fun HomeScreen(actions: AppActions, contentPadding: PaddingValues) {
                 }
             }
         }
+        if (cloudNew.isNotEmpty()) {
+            item { SectionTitle("Recién subidas a tu nube", action = "Ver todo") { actions.goToTab(Tab.Online) } }
+            item {
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    items(cloudNew, key = { "cn" + it.id }) { s -> SongCard(s, cloud = true) { PlayerController.play(cloudNew, cloudNew.indexOf(s)) } }
+                }
+            }
+        }
+        if (cloudTop.size >= 3) {
+            item { SectionTitle("Lo más escuchado en tu nube", action = "Ver todo") { actions.goToTab(Tab.Online) } }
+            item {
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    items(cloudTop, key = { "ct" + it.id }) { s -> SongCard(s, cloud = true) { PlayerController.play(cloudTop, cloudTop.indexOf(s)) } }
+                }
+            }
+        }
         if (newAlbums.isNotEmpty()) {
             item { SectionTitle("Agregados recientemente", action = "Ver todo") { actions.goToTab(Tab.Library) } }
             item {
@@ -272,9 +295,24 @@ private fun QuickTile(
 }
 
 @Composable
-private fun SongCard(song: Song, onClick: () -> Unit) {
+private fun SongCard(song: Song, cloud: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.width(150.dp).clickable(onClick = onClick)) {
-        Artwork(song, 150.dp, corner = 14.dp, rankColors = true)
+        Box {
+            Artwork(song, 150.dp, corner = 14.dp, rankColors = true, fallbackIcon = if (cloud) Icons.Rounded.Cloud else Icons.Rounded.PlayArrow)
+            // Sello de la nube, para distinguirla de tu música del teléfono.
+            if (cloud) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp).clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.55f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (OnlineStorage.isDownloaded(song)) Icons.Rounded.DownloadDone else Icons.Rounded.Cloud,
+                        null, tint = Nocturne.Cyan, modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Text(song.title, color = Nocturne.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(song.artist, color = Nocturne.TextSecondary, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

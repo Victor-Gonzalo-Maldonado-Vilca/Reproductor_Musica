@@ -13,3 +13,8 @@
 .kotlin
 /supabase.properties
 /drive.properties
+
+# Carpetas personales (APKs y herramientas), no son parte de la app
+/apks/
+/platform-tools-dl/
+/via-extract/

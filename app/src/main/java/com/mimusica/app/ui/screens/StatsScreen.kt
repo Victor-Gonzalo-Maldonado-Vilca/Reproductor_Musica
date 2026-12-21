@@ -1,5 +1,11 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.mimusica.app.data.isOnline
+import kotlin.math.roundToInt
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -199,6 +205,10 @@ fun StatsScreen(actions: AppActions, contentPadding: PaddingValues) {
         item { TimeCard(stats, totalPlays, songs.size) }
         // ---------- Actividad ----------
         item { ActivityChart(stats.bars, if (period == Period.All) "Por mes" else "Por día") }
+        // ---------- Teléfono o nube ----------
+        val cloudMs = stats.songMs.filterKeys { it < 0 }.values.sum()
+        val phoneMs = stats.songMs.filterKeys { it >= 0 }.values.sum()
+        if (cloudMs > 0) item { SourceCard(phoneMs, cloudMs) }
 
         // ---------- La canción del periodo ----------
         songs.firstOrNull()?.let { (top, plays) ->
@@ -222,7 +232,9 @@ fun StatsScreen(actions: AppActions, contentPadding: PaddingValues) {
                 RankRow(
                     rank = i + 1, cover = cover, round = true, title = name,
                     subtitle = playsText(plays), fraction = plays.toFloat() / max,
-                ) { actions.openCollection(Collection.ArtistOf(name)) }
+                ) {
+                    actions.openCollection(if (cover.isOnline) Collection.OnlineArtist(name) else Collection.ArtistOf(name))
+                }
             }
         }
 
@@ -239,6 +251,45 @@ fun StatsScreen(actions: AppActions, contentPadding: PaddingValues) {
             }
         }
         item { Spacer(Modifier.height(12.dp)) }
+    }
+}
+
+/** Cuánto escuchaste de tu teléfono y cuánto de tu nube (Google Drive), con una barra partida. */
+@Composable
+private fun SourceCard(phoneMs: Long, cloudMs: Long) {
+    val total = (phoneMs + cloudMs).coerceAtLeast(1)
+    val cloudShare = cloudMs.toFloat() / total
+    Column(
+        Modifier
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Nocturne.Surface)
+            .padding(18.dp),
+    ) {
+        Text("¿De dónde escuchas?", color = Nocturne.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp))) {
+            if (phoneMs > 0) Box(Modifier.weight((1f - cloudShare).coerceAtLeast(0.001f)).fillMaxHeight().background(Nocturne.Purple))
+            if (cloudMs > 0) Box(Modifier.weight(cloudShare.coerceAtLeast(0.001f)).fillMaxHeight().background(Nocturne.Cyan))
+        }
+        Spacer(Modifier.height(14.dp))
+        Row {
+            SourceLegend(Icons.Rounded.Smartphone, "Teléfono", phoneMs, 1f - cloudShare, Nocturne.Purple, Modifier.weight(1f))
+            SourceLegend(Icons.Rounded.Cloud, "Tu nube", cloudMs, cloudShare, Nocturne.Cyan, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun SourceLegend(icon: ImageVector, label: String, ms: Long, share: Float, color: Color, modifier: Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text("$label  ${(share * 100).roundToInt()}%", color = Nocturne.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(formatTime(ms), color = Nocturne.TextSecondary, fontSize = 12.sp)
+        }
     }
 }
 

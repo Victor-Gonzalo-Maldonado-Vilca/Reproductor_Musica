@@ -40,6 +40,11 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("10.1", "Tu nube en Inicio", listOf(
+        "Inicio muestra \"Recién subidas a tu nube\" y \"Lo más escuchado en tu nube\", con un sello ☁️.",
+        "Estadísticas: cuánto escuchas del teléfono y cuánto de tu nube.",
+        "Los artistas online de las estadísticas abren su pantalla.",
+    )),
     Release("10.0", "Online sin conexión", listOf(
         "Descarga canciones, álbumes o artistas online para escucharlos sin internet (⋮ o botón ⬇).",
         "Caché: lo que ya escuchaste se repite al instante, sin internet. Tamaño a elegir en Ajustes.",
