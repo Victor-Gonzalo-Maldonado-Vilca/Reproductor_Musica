@@ -324,7 +324,7 @@ private fun QuickTile(
 private fun SongCard(song: Song, cloud: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.width(150.dp).clickable(onClick = onClick)) {
         Box {
-            Artwork(song, 150.dp, corner = 14.dp, rankColors = true, logo = true, logoCloud = cloud)
+            Artwork(song, 150.dp, corner = 14.dp, rankColors = true, logo = true)
             // El sello de la nube lo dibuja Artwork en toda canción online.
         }
         Spacer(Modifier.height(8.dp))

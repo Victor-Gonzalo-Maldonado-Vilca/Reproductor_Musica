@@ -548,7 +548,7 @@ private fun OnlineSongRow(song: Song, actions: AppActions, onClick: () -> Unit) 
 @Composable
 private fun CoverCard(song: Song, title: String, subtitle: String, size: Dp, rankColors: Boolean = true, onClick: () -> Unit) {
     Column(Modifier.width(size).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)) {
-        Artwork(song, size, corner = 14.dp, rankColors = rankColors, fallbackIcon = if (rankColors) Icons.Rounded.Cloud else Icons.Rounded.Album)
+        Artwork(song, size, corner = 14.dp, rankColors = rankColors, fallbackIcon = Icons.Rounded.Album, logo = rankColors)
         Spacer(Modifier.height(8.dp))
         Text(title, color = Nocturne.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(subtitle, color = Nocturne.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
