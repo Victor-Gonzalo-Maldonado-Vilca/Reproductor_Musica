@@ -360,7 +360,8 @@ object PlayerController {
                 .setTitle(title)
                 .setArtist(artist)
                 .setAlbumTitle(album)
-                .setArtworkUri(Uri.parse("content://media/external/audio/albumart/$albumId"))
+                // La URI del propio archivo: el servicio saca de ahí la portada (AudioArtBitmapLoader).
+                .setArtworkUri(uri)
                 .build(),
         )
         .build()

@@ -2,6 +2,8 @@ package com.mimusica.app.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Bundle
+import androidx.compose.runtime.snapshotFlow
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -10,11 +12,19 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
+import androidx.media3.session.CacheBitmapLoader
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.mimusica.app.MainActivity
+import com.mimusica.app.data.LibraryStore
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Servicio que mantiene la música sonando con la pantalla apagada y muestra
@@ -23,9 +33,14 @@ import com.mimusica.app.MainActivity
 class PlaybackService : MediaSessionService() {
 
     private var session: MediaSession? = null
+    private var artLoader: AudioArtBitmapLoader? = null
+    private val scope = MainScope()
 
+    @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        // El servicio puede arrancar sin la pantalla (por ejemplo, desde el panel): necesita los favoritos.
+        LibraryStore.init(this)
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -44,9 +59,42 @@ class PlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
+        val loader = AudioArtBitmapLoader(this).also { artLoader = it }
         session = MediaSession.Builder(this, player)
             .setSessionActivity(openApp)
+            // Portada desde el propio archivo (ver AudioArtBitmapLoader); CacheBitmapLoader evita
+            // volver a cargar la misma imagen en cada actualización del panel.
+            .setBitmapLoader(CacheBitmapLoader(loader))
+            .setMediaButtonPreferences(buttons(player))
             .setCallback(object : MediaSession.Callback {
+                // Los controles del panel y de la pantalla de bloqueo pueden usar nuestros botones.
+                override fun onConnect(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                ): MediaSession.ConnectionResult = MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                    .setAvailableSessionCommands(
+                        MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                            .add(FAVORITE)
+                            .add(SHUFFLE)
+                            .build(),
+                    )
+                    .build()
+
+                override fun onCustomCommand(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                    customCommand: SessionCommand,
+                    args: Bundle,
+                ): ListenableFuture<SessionResult> {
+                    when (customCommand.customAction) {
+                        FAVORITE.customAction ->
+                            player.currentMediaItem?.mediaId?.toLongOrNull()?.let { LibraryStore.toggleFavorite(it) }
+                        SHUFFLE.customAction -> player.shuffleModeEnabled = !player.shuffleModeEnabled
+                    }
+                    updateButtons()
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+
                 // La URI del archivo no viaja entre procesos: la reconstruimos aquí.
                 override fun onAddMediaItems(
                     mediaSession: MediaSession,
@@ -60,9 +108,14 @@ class PlaybackService : MediaSessionService() {
                 )
             })
             .build()
+        // Si se marca Me gusta desde la app, el corazón del panel también se actualiza.
+        scope.launch { snapshotFlow { LibraryStore.favorites }.collect { updateButtons() } }
         player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = updateButtons()
+
             @OptIn(UnstableApi::class)
             override fun onShuffleModeEnabledChanged(enabled: Boolean) {
+                updateButtons()
                 if (!enabled || player.mediaItemCount == 0) return
                 val cur = player.currentMediaItemIndex
                 val others = (0 until player.mediaItemCount)
@@ -79,6 +132,34 @@ class PlaybackService : MediaSessionService() {
         })
     }
 
+    /**
+     * Botones extra de los controles (Android 13+ los muestra junto a anterior/play/siguiente):
+     * aleatorio a la izquierda y Me gusta a la derecha. Cambian de ícono según el estado.
+     */
+    @OptIn(UnstableApi::class)
+    private fun buttons(player: Player): List<CommandButton> {
+        val id = player.currentMediaItem?.mediaId?.toLongOrNull()
+        val fav = id != null && LibraryStore.isFavorite(id)
+        val shuffle = player.shuffleModeEnabled
+        return listOf(
+            CommandButton.Builder(if (shuffle) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
+                .setDisplayName(if (shuffle) "Desactivar aleatorio" else "Activar aleatorio")
+                .setSessionCommand(SHUFFLE)
+                .setSlots(CommandButton.SLOT_BACK_SECONDARY, CommandButton.SLOT_OVERFLOW)
+                .build(),
+            CommandButton.Builder(if (fav) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
+                .setDisplayName(if (fav) "Quitar de Me gusta" else "Me gusta")
+                .setSessionCommand(FAVORITE)
+                .setSlots(CommandButton.SLOT_FORWARD_SECONDARY, CommandButton.SLOT_OVERFLOW)
+                .build(),
+        )
+    }
+
+    private fun updateButtons() {
+        val s = session ?: return
+        s.setMediaButtonPreferences(buttons(s.player))
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -89,11 +170,18 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        scope.cancel()
+        artLoader?.release()
         session?.run {
             player.release()
             release()
         }
         session = null
         super.onDestroy()
+    }
+
+    private companion object {
+        val FAVORITE = SessionCommand("com.mimusica.app.FAVORITE", Bundle.EMPTY)
+        val SHUFFLE = SessionCommand("com.mimusica.app.SHUFFLE", Bundle.EMPTY)
     }
 }
