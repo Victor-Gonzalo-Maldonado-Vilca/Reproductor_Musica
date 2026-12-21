@@ -1,5 +1,9 @@
 package com.mimusica.app
 
+import com.mimusica.app.ui.theme.ThemeMode
+import androidx.compose.ui.graphics.toArgb
+import android.graphics.drawable.ColorDrawable
+import android.app.UiModeManager
 import com.mimusica.app.ui.theme.Nocturne
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
@@ -51,7 +55,8 @@ class MainActivity : ComponentActivity() {
             NocturneTheme(LibraryStore.themeMode) {
                 // Íconos de la barra de estado y de navegación: claros sobre fondo oscuro y al revés.
                 val dark = Nocturne.isDark
-                LaunchedEffect(dark) {
+                LaunchedEffect(dark, LibraryStore.themeMode) {
+                    applyWindowTheme(LibraryStore.themeMode, Nocturne.Background.toArgb())
                     val transparent = android.graphics.Color.TRANSPARENT
                     val style = if (dark) SystemBarStyle.dark(transparent)
                     else SystemBarStyle.light(transparent, transparent)
@@ -139,6 +144,24 @@ class MainActivity : ComponentActivity() {
                 contentResolver.unregisterContentObserver(observer)
                 pending?.cancel()
             }
+        }
+    }
+
+    /**
+     * Evita el destello al abrir: la ventana toma el fondo del tema elegido y, en Android 12+,
+     * el sistema recuerda el tema de la app para pintar bien la pantalla de inicio la próxima vez
+     * (si no, usaría el del teléfono aunque en Nocturne hayas elegido otro).
+     */
+    private fun applyWindowTheme(mode: ThemeMode, background: Int) {
+        window.setBackgroundDrawable(ColorDrawable(background))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val ui = getSystemService(UiModeManager::class.java)
+            val night = when (mode) {
+                ThemeMode.System -> UiModeManager.MODE_NIGHT_AUTO
+                ThemeMode.Light -> UiModeManager.MODE_NIGHT_NO
+                ThemeMode.Dark -> UiModeManager.MODE_NIGHT_YES
+            }
+            ui.setApplicationNightMode(night)
         }
     }
 

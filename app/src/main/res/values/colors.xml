@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="nocturne_bg">#13141B</color>
+    <!-- Fondo de la ventana al abrir (antes de que se dibuje la app): claro aquí, oscuro en values-night. -->
+    <color name="nocturne_bg">#F3F3F8</color>
 </resources>

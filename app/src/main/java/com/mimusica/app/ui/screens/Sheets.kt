@@ -105,6 +105,8 @@ fun SongOptionsSheet(
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
     onSpeed: () -> Unit,
+    /** La velocidad es del reproductor (afecta a todo): solo se ofrece para la canción que suena. */
+    canChangeSpeed: Boolean,
     onAddToPlaylist: () -> Unit,
     onRemoveFromPlaylist: () -> Unit,
     onEdit: () -> Unit,
@@ -150,7 +152,7 @@ fun SongOptionsSheet(
                 QuickAction(Icons.AutoMirrored.Rounded.PlaylistPlay, "Siguiente", Modifier.weight(1f)) { onPlayNext(); onDismiss() }
                 QuickAction(Icons.AutoMirrored.Rounded.QueueMusic, "A la cola", Modifier.weight(1f)) { onAddToQueue(); onDismiss() }
                 QuickAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Playlist", Modifier.weight(1f)) { onAddToPlaylist() }
-                QuickAction(Icons.Rounded.Speed, "Velocidad", Modifier.weight(1f)) { onSpeed() }
+                if (canChangeSpeed) QuickAction(Icons.Rounded.Speed, "Velocidad", Modifier.weight(1f)) { onSpeed() }
             }
             Spacer(Modifier.height(10.dp))
 

@@ -342,6 +342,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
             },
             onAddToPlaylist = { songMenu = null; addToPlaylist = listOf(m.song.id) },
             onSpeed = { songMenu = null; showSpeed = true },
+            canChangeSpeed = m.song.id == PlayerController.currentSongId,
             onEdit = { songMenu = null; editingSong = m.song },
             onDelete = {
                 songMenu = null

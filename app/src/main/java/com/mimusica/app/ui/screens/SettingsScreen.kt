@@ -1,5 +1,6 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.rounded.DarkMode
@@ -67,6 +68,8 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
     var scanning by remember { mutableStateOf(false) }
     val songs = MusicRepository.songs
     var showArtwork by remember { mutableStateOf(false) }
+    var showChangelog by remember { mutableStateOf(false) }
+    if (showChangelog) ChangelogSheet(onDismiss = { showChangelog = false })
     if (showArtwork) ArtworkStyleSheet(onDismiss = { showArtwork = false })
 
     LazyColumn(contentPadding = contentPadding) {
@@ -180,7 +183,18 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
         item { Group("ACERCA DE") }
         item { SettingRow(Icons.Rounded.Shield, "Política de privacidad", "Nocturne no recopila tus datos", onClick = { showPrivacy = true }) }
         // Se lee de build.gradle.kts (versionName): así lo que ve el usuario nunca se desfasa.
-        item { SettingRow(Icons.Rounded.Info, "Versión", "Nocturne ${com.mimusica.app.BuildConfig.VERSION_NAME}") }
+        item {
+            SettingRow(
+                Icons.Rounded.NewReleases, "Novedades", "Qué cambió en cada actualización",
+                onClick = { showChangelog = true },
+            )
+        }
+        item {
+            SettingRow(
+                Icons.Rounded.Info, "Versión", "Nocturne ${com.mimusica.app.BuildConfig.VERSION_NAME}",
+                onClick = { showChangelog = true },
+            )
+        }
     }
 
     if (editingName) {

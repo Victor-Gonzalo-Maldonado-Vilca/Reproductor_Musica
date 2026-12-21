@@ -1,0 +1,151 @@
+package com.mimusica.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mimusica.app.BuildConfig
+import com.mimusica.app.ui.theme.Nocturne
+
+/** Una versión de Nocturne: número, título corto y lo que cambió. */
+private class Release(val version: String, val title: String, val changes: List<String>)
+
+/**
+ * Historial de actualizaciones, de la más nueva a la más antigua.
+ * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
+ */
+private val releases = listOf(
+    Release("5.1", "Detalles", listOf(
+        "Ya no aparece un destello oscuro al abrir la app en modo claro.",
+        "La velocidad solo se cambia desde la canción que está sonando.",
+        "Nuevo historial de actualizaciones (este que estás leyendo).",
+    )),
+    Release("5.0", "Modo claro", listOf(
+        "Nuevo tema claro.",
+        "En Ajustes eliges Sistema, Claro u Oscuro, y el cambio es al instante.",
+    )),
+    Release("4.10", "Corrección", listOf("Estadísticas ya no se cierra al elegir \"Todo\".")),
+    Release("4.9", "Nombres reparados", listOf("Los nombres con caracteres rotos (\"serÃ¡\") se muestran bien (\"será\").")),
+    Release("4.8", "Más efectos de carátula", listOf(
+        "Vinilo: nuevo efecto Brazo, la aguja baja al reproducir.",
+        "Portada: Reflejo, Ecualizador, Luz ambiental y Borde de progreso.",
+    )),
+    Release("4.7", "Me gusta", listOf("Aviso al agregar o quitar una canción de Me gusta.")),
+    Release("4.6", "Estadísticas", listOf(
+        "Pantalla de estadísticas: tiempo escuchado, actividad, tu canción y tus artistas.",
+        "Las canciones nuevas aparecen solas, sin volver a escanear.",
+        "Transición suave: el volumen sube y baja al reproducir y pausar.",
+    )),
+    Release("4.5", "Carátula", listOf("La forma y los efectos de la carátula se eligen en una hoja con vista previa.")),
+    Release("4.4", "Editar nombres", listOf("Los nombres con tildes o ñ se guardan bien al editar.")),
+    Release("4.3", "Colores en los controles", listOf(
+        "Las canciones sin portada usan la de Nocturne en el panel del sistema.",
+        "Notificación morada en Android 12 o anterior.",
+    )),
+    Release("4.2", "Controles del sistema", listOf(
+        "La portada se ve en el panel, la notificación y la pantalla de bloqueo.",
+        "Botones de Me gusta y aleatorio en esos controles.",
+    )),
+    Release("4.1", "Calidad real", listOf("Las etiquetas HI-RES y LOSSLESS se basan en la calidad real del archivo.")),
+    Release("4.0", "Letras", listOf("Letras sincronizadas: importa un .lrc o usa las del archivo.")),
+    Release("3.2", "Cola editable", listOf("Arrastra para ordenar la cola y desliza para quitar canciones.")),
+    Release("3.1", "Búsquedas recientes", listOf("El buscador recuerda tus últimas búsquedas.")),
+    Release("3.0", "Tu música, a tu manera", listOf(
+        "Edita título, artista, álbum, género, año y portada de tus canciones.",
+        "Elimina canciones del teléfono.",
+        "Top 50 de tus más escuchadas.",
+        "La velocidad elegida se recuerda.",
+        "Nuevo efecto Flotar para la portada.",
+    )),
+    Release("1.0 – 2.x", "Primeras versiones", listOf(
+        "Reproductor con notificación y música en segundo plano.",
+        "Biblioteca, favoritos, playlists y audios de WhatsApp.",
+        "Novedades con la campana, temporizador para dormir y la última sesión al abrir.",
+        "Carátula de portada o vinilo con efectos.",
+    )),
+)
+
+/** Hoja "Novedades": qué cambió en cada versión. La versión instalada aparece marcada. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChangelogSheet(onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Nocturne.Surface,
+    ) {
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            Text("Novedades", color = Nocturne.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text("Lo que cambió en cada versión", color = Nocturne.TextMuted, fontSize = 13.sp)
+            Spacer(Modifier.height(12.dp))
+        }
+        LazyColumn(Modifier.fillMaxHeight(0.85f).navigationBarsPadding()) {
+            items(releases, key = { it.version }) { r ->
+                ReleaseCard(r, current = r.version == BuildConfig.VERSION_NAME)
+            }
+            item { Spacer(Modifier.height(16.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun ReleaseCard(r: Release, current: Boolean) {
+    Column(
+        Modifier
+            .padding(horizontal = 20.dp, vertical = 5.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (current) Nocturne.PurpleDim else Nocturne.SurfaceHigh)
+            .then(if (current) Modifier.border(1.5.dp, Nocturne.Purple, RoundedCornerShape(18.dp)) else Modifier)
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                r.version, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(CircleShape).background(Nocturne.Accent).padding(horizontal = 9.dp, vertical = 3.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(r.title, color = Nocturne.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (current) Text("Actual", color = Nocturne.Purple, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(8.dp))
+        r.changes.forEach { line ->
+            Row(Modifier.padding(vertical = 3.dp)) {
+                Box(
+                    Modifier
+                        .padding(top = 7.dp)
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(Nocturne.Cyan),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(line, color = Nocturne.TextSecondary, fontSize = 14.sp, lineHeight = 19.sp)
+            }
+        }
+    }
+}
