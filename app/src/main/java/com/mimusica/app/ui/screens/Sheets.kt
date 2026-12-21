@@ -1,5 +1,7 @@
 package com.mimusica.app.ui.screens
 
+import com.mimusica.app.data.isOnline
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.runtime.LaunchedEffect
@@ -178,7 +180,9 @@ fun SongOptionsSheet(
             Spacer(Modifier.height(10.dp))
 
             // ---------- Navegación ----------
-            if (song.isWhatsApp) {
+            if (song.isOnline) {
+                // Online no tiene álbum ni artista armados en la biblioteca del teléfono.
+            } else if (song.isWhatsApp) {
                 // Los audios de WhatsApp no tienen álbum ni artista reales: llevamos a su sección.
                 SheetRow(Icons.Rounded.Share, "Ir a Audios de WhatsApp") { onOpen(Collection.WhatsApp); onDismiss() }
             } else {
@@ -190,12 +194,15 @@ fun SongOptionsSheet(
             }
 
             // ---------- Archivo ----------
-            HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 6.dp), color = Nocturne.SurfaceHigher)
-            // Los audios de WhatsApp (.opus) no tienen etiquetas que editar.
-            if (!song.isWhatsApp) {
-                SheetRow(Icons.Rounded.Edit, "Editar información") { onEdit() }
+            // Las canciones online viven en Drive: se editan o borran allá, no desde el teléfono.
+            if (!song.isOnline) {
+                HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 6.dp), color = Nocturne.SurfaceHigher)
+                // Los audios de WhatsApp (.opus) no tienen etiquetas que editar.
+                if (!song.isWhatsApp) {
+                    SheetRow(Icons.Rounded.Edit, "Editar información") { onEdit() }
+                }
+                SheetRow(Icons.Rounded.DeleteOutline, "Eliminar del dispositivo", tint = Nocturne.Danger) { onDelete() }
             }
-            SheetRow(Icons.Rounded.DeleteOutline, "Eliminar del dispositivo", tint = Nocturne.Danger) { onDelete() }
         }
     }
 }

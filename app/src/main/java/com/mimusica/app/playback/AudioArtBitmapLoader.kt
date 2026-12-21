@@ -41,7 +41,9 @@ class AudioArtBitmapLoader(private val context: Context) : BitmapLoader {
     override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> = fallback.decodeBitmap(data)
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
-        if (uri.toString().startsWith(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI.toString())) {
+        if (uri == BRAND_URI) {
+            executor.submit<Bitmap> { brandedCover }
+        } else if (uri.toString().startsWith(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI.toString())) {
             // Sin portada: la de la marca, así el panel del sistema toma los colores de Nocturne.
             executor.submit<Bitmap> { coverFromAudio(context, uri, ART_PX) ?: brandedCover }
         } else {
@@ -105,6 +107,8 @@ class AudioArtBitmapLoader(private val context: Context) : BitmapLoader {
         }
 
         private const val ART_PX = 512
+        /** Pide la portada de la marca (canciones online sin imagen). */
+        val BRAND_URI: Uri = Uri.parse("nocturne://brand")
         /** Colores de la marca (Nocturne.Purple y Nocturne.Cyan del tema). */
         const val PURPLE = 0xFF8B7CF6.toInt()
         const val CYAN = 0xFF4FD8EE.toInt()

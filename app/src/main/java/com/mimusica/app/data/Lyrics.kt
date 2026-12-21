@@ -112,7 +112,7 @@ object LyricsStore {
 
     /** 3) La letra guardada dentro del archivo (etiqueta USLT en MP3, LYRICS en FLAC/OGG...). */
     private fun fromEmbedded(context: Context, song: Song): Lyrics? {
-        if (song.isWhatsApp) return null
+        if (song.isWhatsApp || song.isOnline) return null
         // Primero directo por la ruta (funciona con el permiso de audio en la mayoría de teléfonos).
         runCatching { readLyricsTag(File(song.path)) }.getOrNull()?.let { return it }
         // Si no, una copia temporal (Android 10 no deja abrir la ruta directamente).

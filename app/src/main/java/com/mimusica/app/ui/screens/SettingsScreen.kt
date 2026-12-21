@@ -314,7 +314,8 @@ const val PRIVACY_TEXT = """Nocturne reproduce los archivos de música guardados
 • Acceso a audio: la app lee tus archivos de música solo para mostrarlos y reproducirlos. Nunca salen de tu dispositivo.
 • Notificaciones: se usan únicamente para mostrar los controles de reproducción.
 • Datos guardados: tus playlists, favoritos, historial y nombre se guardan solo en tu teléfono.
-• No usamos internet, publicidad, analíticas ni compartimos datos con terceros.
+• Música online (opcional): si conectas una carpeta de Google Drive, la app se conecta a Google solo para leer esa carpeta y reproducir sus canciones.
+• No usamos publicidad ni analíticas, y no compartimos datos con terceros.
 
 Si desinstalas la app, toda esta información se borra."""
 

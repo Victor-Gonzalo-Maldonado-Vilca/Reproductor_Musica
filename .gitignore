@@ -12,3 +12,4 @@
 *.keystore
 .kotlin
 /supabase.properties
+/drive.properties

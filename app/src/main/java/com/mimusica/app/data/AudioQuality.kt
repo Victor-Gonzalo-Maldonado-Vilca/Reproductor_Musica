@@ -40,7 +40,12 @@ object AudioQualityStore {
     private val STANDARD = AudioQuality(QualityTier.Standard, null, null)
 
     /** Lo que ya se sabe sin abrir el archivo: lo medido antes, o Standard si es un formato con pérdida. */
-    fun cached(song: Song): AudioQuality? = if (!song.isLossless) STANDARD else cache[song.id]
+    fun cached(song: Song): AudioQuality? = when {
+        !song.isLossless -> STANDARD
+        // Online no se mide (habría que descargar el archivo): se sabe que es sin pérdida por el formato.
+        song.isOnline -> AudioQuality(QualityTier.Lossless, null, null)
+        else -> cache[song.id]
+    }
 
     suspend fun detect(context: Context, song: Song): AudioQuality {
         cached(song)?.let { return it }

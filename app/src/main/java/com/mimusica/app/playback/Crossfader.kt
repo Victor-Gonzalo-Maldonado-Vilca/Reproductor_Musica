@@ -105,6 +105,7 @@ class Crossfader(
         dropGhost()
         val item = player.currentMediaItem ?: return
         ghost = ExoPlayer.Builder(context)
+            .setMediaSourceFactory(nocturneMediaSourceFactory(context))
             // Sin pedir el foco de audio: si lo pidiera, pausaría al reproductor principal.
             .setAudioAttributes(audioAttributes, false)
             .build()

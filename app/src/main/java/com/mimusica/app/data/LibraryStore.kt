@@ -95,6 +95,7 @@ object LibraryStore {
         if (::prefs.isInitialized) return
         prefs = context.getSharedPreferences("nocturne", Context.MODE_PRIVATE)
         ListenStats.init(context)
+        OnlineMusic.init(context)
         load()
     }
 

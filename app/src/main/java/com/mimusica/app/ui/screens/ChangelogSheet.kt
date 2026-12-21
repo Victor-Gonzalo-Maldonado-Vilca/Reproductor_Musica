@@ -40,6 +40,12 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("8.0", "Música online", listOf(
+        "Nueva pestaña Online en Biblioteca: escucha por internet la música de una carpeta de tu Google Drive.",
+        "Subes las canciones a Drive desde la PC y aparecen en Nocturne, sin ocupar espacio en el teléfono.",
+        "Título, artista y portada se leen de cada archivo (con Wi-Fi, para no gastar datos).",
+        "Funcionan Me gusta, playlists, estadísticas, ecualizador y crossfade, igual que con tu música.",
+    )),
     Release("7.1", "Portadas de tus favoritas", listOf(
         "Tus 20 canciones más escuchadas llevan portada dorada; de la 21 a la 50, celeste.",
         "Si la canción trae imagen, se marca con un borde fino de ese color.",

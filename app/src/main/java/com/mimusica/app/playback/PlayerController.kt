@@ -19,13 +19,16 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.mimusica.app.data.LibraryStore
 import com.mimusica.app.data.MusicRepository
+import com.mimusica.app.data.OnlineMusic
 import com.mimusica.app.data.Song
+import com.mimusica.app.data.isOnline
 
 data class QueueItem(val index: Int, val songId: Long)
 
@@ -54,6 +57,12 @@ object PlayerController {
         private set
 
     var speed by mutableStateOf(1f)
+        private set
+
+    /** Sube cada vez que una canción no se puede reproducir (la interfaz muestra [errorMessage]). */
+    var playbackErrors by mutableIntStateOf(0)
+        private set
+    var errorMessage by mutableStateOf("")
         private set
 
     val currentSong: Song? get() = currentSongId?.let { MusicRepository.song(it) }
@@ -119,6 +128,12 @@ object PlayerController {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             updateListening(isPlaying)
             if (!isPlaying) saveSession()
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            errorMessage = if (currentSong?.isOnline == true) "No se pudo reproducir: revisa tu conexión a internet"
+            else "No se pudo reproducir esta canción"
+            playbackErrors++
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -455,7 +470,11 @@ internal fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
             .setArtist(artist)
             .setAlbumTitle(album)
             // La URI del propio archivo: el servicio saca de ahí la portada (AudioArtBitmapLoader).
-            .setArtworkUri(uri)
+            // Online: la portada guardada, o la de Nocturne si no tiene.
+            .setArtworkUri(
+                if (isOnline) OnlineMusic.art(id)?.let { Uri.fromFile(it) } ?: AudioArtBitmapLoader.BRAND_URI
+                else uri,
+            )
             .build(),
     )
     .build()

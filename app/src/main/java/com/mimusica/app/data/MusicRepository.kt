@@ -36,7 +36,8 @@ object MusicRepository {
     val newSongs: List<Song>
         get() = (songs + whatsappAudios).filter { it.id !in LibraryStore.knownSongs}
 
-    fun song(id: Long): Song? = songs.firstOrNull { it.id == id } ?: whatsappAudios.firstOrNull { it.id == id}
+    fun song(id: Long): Song? = songs.firstOrNull { it.id == id } ?: whatsappAudios.firstOrNull { it.id == id }
+        ?: OnlineMusic.songs.firstOrNull { it.id == id }
 
     /**
      * Al desactivar "Ocultar audios cortos" aparecen archivos que ya estaban en el teléfono:

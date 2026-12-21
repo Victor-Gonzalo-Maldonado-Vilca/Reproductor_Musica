@@ -15,7 +15,7 @@ object CoverTiers {
      * reproducciones o la biblioteca, no en cada dibujo.
      */
     private val ranks = derivedStateOf {
-        val present = (MusicRepository.songs + MusicRepository.whatsappAudios).mapTo(HashSet()) { it.id }
+        val present = (MusicRepository.songs + MusicRepository.whatsappAudios + OnlineMusic.songs).mapTo(HashSet()) { it.id }
         LibraryStore.mostPlayed()
             .filter { it in present }
             .take(CELESTE_UNTIL)

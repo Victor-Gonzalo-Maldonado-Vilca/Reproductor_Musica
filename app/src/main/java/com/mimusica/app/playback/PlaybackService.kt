@@ -25,6 +25,7 @@ import com.google.common.util.concurrent.SettableFuture
 import com.mimusica.app.MainActivity
 import com.mimusica.app.data.LibraryStore
 import com.mimusica.app.data.MusicRepository
+import com.mimusica.app.data.OnlineMusic
 import com.mimusica.app.widget.NocturneWidget
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -58,6 +59,7 @@ class PlaybackService : MediaLibraryService() {
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
         val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(nocturneMediaSourceFactory(this))
             .setAudioAttributes(attributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true) // pausa al desconectar audífonos
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -164,6 +166,13 @@ class PlaybackService : MediaLibraryService() {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 // En pausa se guarda dónde iba: es lo que se retoma después (widget, reinicio).
                 if (!isPlaying) saveSession()
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                // Las canciones online llegan sin duración exacta: se guarda la real al cargarlas.
+                if (playbackState == Player.STATE_READY) {
+                    player.currentMediaItem?.mediaId?.toLongOrNull()?.let { OnlineMusic.updateDuration(it, player.duration) }
+                }
             }
 
             override fun onEvents(player: Player, events: Player.Events) {

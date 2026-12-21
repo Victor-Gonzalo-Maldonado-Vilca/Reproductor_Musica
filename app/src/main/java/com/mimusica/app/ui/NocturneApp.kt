@@ -1,5 +1,7 @@
 package com.mimusica.app.ui
 
+import androidx.compose.material.icons.rounded.CloudOff
+
 import com.mimusica.app.ui.screens.NewPlaylistDialog
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Favorite
@@ -239,6 +241,9 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
     }
 
     // Tocar la canción que ya suena abre el reproductor (ver PlayerController.play).
+    LaunchedEffect(PlayerController.playbackErrors) {
+        if (PlayerController.playbackErrors > 0) notify(PlayerController.errorMessage, Icons.Rounded.CloudOff)
+    }
     LaunchedEffect(PlayerController.openPlayerRequests) {
         if (PlayerController.openPlayerRequests > 0) nowPlaying = true
     }

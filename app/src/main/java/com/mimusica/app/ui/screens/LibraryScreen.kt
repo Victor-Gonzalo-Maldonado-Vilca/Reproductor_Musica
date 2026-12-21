@@ -1,5 +1,9 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.material.icons.rounded.Cloud
+import com.mimusica.app.data.OnlineMusic
+import com.mimusica.app.data.OnlineState
+
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -89,6 +93,7 @@ import com.mimusica.app.ui.theme.Nocturne
 private enum class LibraryFilter(val label: String, val sorts: List<SortKey>) {
     Playlists("Playlists", emptyList()),
     Songs("Canciones", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Album, SortKey.Duration, SortKey.Plays)),
+    Online("Online", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Album, SortKey.Duration, SortKey.Plays)),
     Artists("Artistas", listOf(SortKey.Recent, SortKey.Name, SortKey.Count, SortKey.Plays)),
     Albums("Álbumes", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Count, SortKey.Plays)),
     Downloads("Descargas", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Duration, SortKey.Plays)),
@@ -167,6 +172,7 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
         LibraryFilter.Songs -> songs
         LibraryFilter.Downloads -> songs.filter { it.isDownload }
         LibraryFilter.WhatsApp -> MusicRepository.whatsappAudios
+        LibraryFilter.Online -> OnlineMusic.songs
         else -> emptyList()
     }.sortedForLibrary(sort)
     LazyColumn(contentPadding = contentPadding) {
@@ -204,6 +210,7 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
                         leading = when (f) {
                             LibraryFilter.WhatsApp -> Icons.Rounded.Share
                             LibraryFilter.Downloads -> Icons.Rounded.DownloadForOffline
+                            LibraryFilter.Online -> Icons.Rounded.Cloud
                             else -> null
                         }
 
@@ -229,7 +236,9 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
                 }
                 Spacer(Modifier.weight(1f))
                 // La cuadrícula es para playlists, álbumes y artistas; las canciones van siempre en lista.
-                if (songList.isEmpty() && filter != LibraryFilter.Songs && filter != LibraryFilter.Downloads && filter != LibraryFilter.WhatsApp) {
+                if (songList.isEmpty() && filter != LibraryFilter.Songs && filter != LibraryFilter.Downloads &&
+                    filter != LibraryFilter.WhatsApp && filter != LibraryFilter.Online
+                ) {
                     Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Nocturne.Surface).padding(3.dp)) {
                         ViewToggle(Icons.AutoMirrored.Rounded.ViewList, "Lista", !grid) { grid = false }
                         ViewToggle(Icons.Rounded.GridView, "Cuadrícula", grid) { grid = true }
@@ -239,6 +248,30 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
         }
 
         when {
+            // Online no depende de la música del teléfono: va primero.
+            filter == LibraryFilter.Online -> {
+                item { OnlineHeader(actions) }
+                if (songList.isNotEmpty()) {
+                    item {
+                        PlayAllRow(
+                            songList.size,
+                            onPlay = { PlayerController.play(songList, 0) },
+                            onShuffle = { PlayerController.play(songList, shuffled = true) },
+                        )
+                    }
+                } else if (OnlineMusic.state == OnlineState.Idle && OnlineMusic.lastSync > 0) {
+                    item { InfoCard("La carpeta no tiene canciones. Sube archivos de música (MP3, FLAC, M4A…) a tu Drive.") }
+                }
+                items(songList, key = { "online" + it.id }) { song ->
+                    SongRow(
+                        song, number = null,
+                        isCurrent = PlayerController.currentSongId == song.id,
+                        isPlaying = PlayerController.isPlaying,
+                        onClick = { PlayerController.play(songList, songList.indexOf(song)) },
+                        onMore = { actions.songOptions(song, null) },
+                    )
+                }
+            }
             !MusicRepository.loaded -> item { InfoCard("Buscando música en tu teléfono…") }
             filter == LibraryFilter.Songs || filter == LibraryFilter.Downloads || filter == LibraryFilter.WhatsApp -> {
                 if (songList.isEmpty()) item {

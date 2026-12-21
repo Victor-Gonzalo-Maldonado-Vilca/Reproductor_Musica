@@ -33,7 +33,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mimusica.app.data.CoverTier
 import com.mimusica.app.data.CoverTiers
+import com.mimusica.app.data.OnlineMusic
 import com.mimusica.app.data.Song
+import com.mimusica.app.data.isOnline
 import com.mimusica.app.ui.theme.Nocturne
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -51,7 +53,10 @@ fun forgetAlbumArt(albumId: Long) {
 }
 
 private fun loadArt(context: Context, song: Song): ImageBitmap? = runCatching {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+    if (song.isOnline) {
+        // Online: la portada que se guardó al leer las etiquetas (si la tenía).
+        OnlineMusic.art(song.id)?.let { BitmapFactory.decodeFile(it.path)?.asImageBitmap() }
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         context.contentResolver.loadThumbnail(song.uri, Size(512, 512), null).asImageBitmap()
     } else {
         val r = MediaMetadataRetriever()

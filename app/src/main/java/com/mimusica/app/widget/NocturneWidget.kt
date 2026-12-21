@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -20,6 +21,7 @@ import android.widget.RemoteViews
 import androidx.core.content.edit
 import com.mimusica.app.MainActivity
 import com.mimusica.app.R
+import com.mimusica.app.data.OnlineMusic
 import com.mimusica.app.playback.AudioArtBitmapLoader
 import com.mimusica.app.playback.PlaybackService
 import java.util.concurrent.Executors
@@ -173,6 +175,13 @@ class NocturneWidget : AppWidgetProvider() {
         private fun cover(context: Context, songId: Long?): Bitmap {
             if (songId == null) return rounded(AudioArtBitmapLoader.brandedCover(ART_PX))
             cachedArt?.let { (id, bmp) -> if (id == songId) return bmp }
+            // Canción online: la portada que se guardó al leer sus etiquetas.
+            if (songId < 0) {
+                OnlineMusic.init(context)
+                val raw = OnlineMusic.art(songId)?.let { BitmapFactory.decodeFile(it.path) }
+                    ?: AudioArtBitmapLoader.brandedCover(ART_PX)
+                return rounded(raw).also { cachedArt = songId to it }
+            }
             val uri: Uri = Uri.withAppendedPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId.toString())
             val raw = AudioArtBitmapLoader.coverFromAudio(context, uri, ART_PX)
                 ?: AudioArtBitmapLoader.brandedCover(ART_PX)
