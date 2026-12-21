@@ -162,7 +162,8 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
 
         item { Group("ACERCA DE") }
         item { SettingRow(Icons.Rounded.Shield, "Política de privacidad", "Nocturne no recopila tus datos", onClick = { showPrivacy = true }) }
-        item { SettingRow(Icons.Rounded.Info, "Versión", "Nocturne 3.0") }
+        // Se lee de build.gradle.kts (versionName): así lo que ve el usuario nunca se desfasa.
+        item { SettingRow(Icons.Rounded.Info, "Versión", "Nocturne ${com.mimusica.app.BuildConfig.VERSION_NAME}") }
     }
 
     if (editingName) {
