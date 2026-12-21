@@ -40,6 +40,10 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("9.1", "Online vuelve a sonar", listOf(
+        "Si Google bloquea la descarga por un rato, Nocturne usa otra dirección de Drive y la canción suena igual.",
+        "Los títulos y portadas se leen de a poco, sin saturar a Google, y se reintentan las que quedaron sin datos.",
+    )),
     Release("9.0", "Pestaña Online", listOf(
         "La música de tu nube tiene su propia pestaña en la barra de abajo, con su buscador.",
         "Secciones Recién subidas, Artistas y Álbumes, y Todas las canciones con orden a elegir.",

@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.mimusica.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -80,6 +81,12 @@ object OnlineMusic {
             ?: builtInFolder.takeUnless { prefs.getBoolean("disconnected", false) }
         lastSync = prefs.getLong("last_sync", 0L)
         songs = runCatching { readCatalog() }.getOrDefault(emptyList())
+        // Versiones anteriores marcaban como "leída" una canción aunque Google hubiera bloqueado
+        // la descarga: esas se vuelven a intentar una vez.
+        if (!prefs.getBoolean("details_retry_v2", false)) {
+            songs = songs.map { if (it.durationMs == 1L) it.copy(durationMs = 0L) else it }
+            prefs.edit { putBoolean("details_retry_v2", true) }
+        }
         state = idleState()
     }
 
@@ -225,14 +232,21 @@ object OnlineMusic {
      */
     private suspend fun completeDetails() {
         if (isMetered()) return
-        val pending = songs.filter { it.durationMs == 0L }
+        // De a pocas y con pausa: cientos de descargas seguidas hacen que Google crea que es un bot
+        // y bloquee la conexión un rato (también para escuchar). El resto, la próxima vez.
+        val pending = songs.filter { it.durationMs == 0L }.take(DETAILS_PER_RUN)
         if (pending.isEmpty()) return
         var done = 0
         for (song in pending) {
-            if (folderId == null) return
-            val better = withContext(Dispatchers.IO) { runCatching { readDetails(song) }.getOrNull() } ?: continue
+            if (folderId == null) break
+            val better = try {
+                withContext(Dispatchers.IO) { readDetails(song) }
+            } catch (e: DriveBlocked) {
+                break // Google está limitando: se deja para más tarde sin marcar nada.
+            } ?: continue
             songs = songs.map { if (it.id == song.id) better else it }
             if (++done % 10 == 0) withContext(Dispatchers.IO) { writeCatalog(songs) }
+            delay(DETAILS_PAUSE_MS)
         }
         withContext(Dispatchers.IO) { writeCatalog(songs) }
     }
@@ -241,7 +255,7 @@ object OnlineMusic {
         val ext = song.path.substringAfterLast('.', "mp3")
         val tmp = File(appContext.cacheDir, "online_head.$ext")
         try {
-            val conn = open(song.uri.toString()).apply { setRequestProperty("Range", "bytes=0-${HEAD_BYTES - 1}") }
+            val conn = openMedia(song.driveId, "bytes=0-${HEAD_BYTES - 1}")
             conn.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
             val r = MediaMetadataRetriever()
             try {
@@ -260,6 +274,10 @@ object OnlineMusic {
             } finally {
                 r.release()
             }
+        } catch (e: DriveBlocked) {
+            throw e
+        } catch (e: java.io.IOException) {
+            return null // Sin conexión o corte: se reintenta la próxima vez.
         } catch (e: Exception) {
             // Formato que guarda las etiquetas al final (algunos M4A): se queda el nombre del archivo.
             return song.copy(durationMs = 1L)
@@ -296,6 +314,43 @@ object OnlineMusic {
 
     /** Dirección para escuchar el archivo (Drive acepta saltar a cualquier punto: se puede adelantar). */
     fun streamUrl(fileId: String) = "$API/files/$fileId?alt=media&key=$apiKey"
+
+    /**
+     * Dirección de repuesto, la de "Descargar" de Drive (sin clave, sirve para archivos públicos).
+     * Se usa cuando Google bloquea la de la API por un rato ("tráfico automatizado").
+     */
+    fun backupStreamUrl(fileId: String) = "https://drive.usercontent.google.com/download?id=$fileId&export=download&confirm=t"
+
+    /** Id del archivo de Drive dentro de una dirección de streamUrl (null si no es una de ellas). */
+    fun driveIdFromUrl(url: String): String? =
+        Regex("googleapis\\.com/drive/v3/files/([A-Za-z0-9_-]+)\\?alt=media").find(url)?.groupValues?.get(1)
+
+    /** Hasta cuándo se evita la dirección de la API porque Google la bloqueó. */
+    @Volatile private var apiBlockedUntil = 0L
+    val apiBlocked: Boolean get() = System.currentTimeMillis() < apiBlockedUntil
+    fun markApiBlocked() { apiBlockedUntil = System.currentTimeMillis() + API_BLOCK_MS }
+
+    /**
+     * Abre un archivo (o un pedazo, con [range]) probando la API y, si Google la bloqueó,
+     * la dirección de repuesto. Si las dos están bloqueadas lanza [DriveBlocked].
+     */
+    private fun openMedia(fileId: String, range: String?): HttpURLConnection {
+        val urls = if (apiBlocked) listOf(backupStreamUrl(fileId)) else listOf(streamUrl(fileId), backupStreamUrl(fileId))
+        for (url in urls) {
+            val conn = open(url).apply {
+                instanceFollowRedirects = true
+                range?.let { setRequestProperty("Range", it) }
+            }
+            val code = conn.responseCode
+            if (code in 200..299) return conn
+            conn.disconnect()
+            if (code != 403 && code != 429) throw java.io.IOException("Drive respondió $code")
+            if (url.startsWith(API)) markApiBlocked()
+        }
+        throw DriveBlocked()
+    }
+
+    private class DriveBlocked : Exception()
 
     /**
      * Cabeceras que identifican a Nocturne ante Google: la clave está restringida a esta app
@@ -392,6 +447,9 @@ object OnlineMusic {
     private const val FOLDER_MIME = "application/vnd.google-apps.folder"
     private val AUDIO_EXT = setOf("mp3", "flac", "m4a", "aac", "ogg", "opus", "wav")
     private const val HEAD_BYTES = 512 * 1024
+    private const val DETAILS_PER_RUN = 50
+    private const val DETAILS_PAUSE_MS = 1_500L
+    private const val API_BLOCK_MS = 60 * 60_000L
     private const val ART_PX = 512
     const val ONLINE_PREFIX = "online:"
 }
