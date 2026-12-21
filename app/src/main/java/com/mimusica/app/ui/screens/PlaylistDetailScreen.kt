@@ -1,5 +1,7 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.foundation.layout.fillMaxSize
+import com.mimusica.app.ui.components.LyricsView
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -356,25 +358,25 @@ private fun EmptyPlaylistCard(onAdd: () -> Unit) {
     }
 }
 
+/** Pestaña "Letras en Vivo": la letra de lo que está sonando. */
 @Composable
 private fun LyricsPanel(song: Song?) {
-    Column(
+    Box(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
+            .height(440.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(Brush.verticalGradient(listOf(Nocturne.PurpleDim, Nocturne.Surface)))
-            .padding(24.dp),
+            .background(Brush.verticalGradient(listOf(Nocturne.PurpleDim, Nocturne.Surface))),
     ) {
-        Text(
-            song?.title ?: "Nada sonando", color = Nocturne.Lavender, fontSize = 19.sp, fontWeight = FontWeight.Bold,
-        )
-        Text(song?.artist ?: "Reproduce una canción", color = Nocturne.TextSecondary, fontSize = 14.sp)
-        Spacer(Modifier.height(16.dp))
-        Text(
-            "Las letras sincronizadas todavía no están disponibles para los archivos de tu teléfono.",
-            color = Nocturne.TextPrimary, fontSize = 16.sp, lineHeight = 23.sp,
-        )
+        if (song == null) {
+            Text(
+                "Reproduce una canción para ver su letra.", color = Nocturne.TextSecondary, fontSize = 16.sp,
+                modifier = Modifier.align(Alignment.Center).padding(24.dp), textAlign = TextAlign.Center,
+            )
+        } else {
+            LyricsView(song, Modifier.fillMaxSize())
+        }
     }
 }
 

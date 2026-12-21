@@ -1,5 +1,9 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.material.icons.rounded.Lyrics
+import com.mimusica.app.ui.components.LyricsView
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.material.icons.rounded.Delete
@@ -99,6 +103,7 @@ fun NowPlayingScreen(actions: AppActions) {
         return
     }
     var showQueue by remember { mutableStateOf(false) }
+    var showLyrics by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
     // Mientras el usuario arrastra la barra, mostramos su posición en vez de la real.
     var scrubbing by remember { mutableStateOf(false) }
@@ -265,6 +270,8 @@ fun NowPlayingScreen(actions: AppActions) {
                     active = PlayerController.sleepTimerActive,
                 ) { showSleep = true }
                 Spacer(Modifier.width(6.dp))
+                FooterButton(Icons.Rounded.Lyrics, "Letra", active = false) { showLyrics = true }
+                Spacer(Modifier.width(6.dp))
                 FooterButton(Icons.AutoMirrored.Rounded.QueueMusic, "Cola", active = false) { showQueue = true }
             }
         }
@@ -274,6 +281,29 @@ fun NowPlayingScreen(actions: AppActions) {
         SleepTimerSheet(onDismiss = { showSleep = false }) { msg ->
             showSleep = false
             actions.notify(msg, Icons.Rounded.Bedtime)
+        }
+    }
+
+    if (showLyrics) {
+        PlayerController.currentSong?.let { playing ->
+            ModalBottomSheet(
+                onDismissRequest = { showLyrics = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = Nocturne.Surface,
+            ) {
+                Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f).navigationBarsPadding()) {
+                    Row(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Artwork(playing, 44.dp, corner = 8.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(playing.title, color = Nocturne.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(playing.artist, color = Nocturne.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    // Si pasa a otra canción con la letra abierta, se carga la de la nueva.
+                    LyricsView(playing, Modifier.weight(1f).fillMaxWidth())
+                }
+            }
         }
     }
 
