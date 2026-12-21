@@ -1,5 +1,10 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.material.icons.rounded.CropSquare
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,6 +74,11 @@ private val ArtworkEffect.icon: ImageVector
         ArtworkEffect.Progress -> Icons.Rounded.Timelapse
         ArtworkEffect.Tilt -> Icons.Rounded.Flip
         ArtworkEffect.Pulse -> Icons.Rounded.Animation
+        ArtworkEffect.Arm -> Icons.Rounded.Straighten
+        ArtworkEffect.Shine -> Icons.Rounded.AutoAwesome
+        ArtworkEffect.Bars -> Icons.Rounded.Equalizer
+        ArtworkEffect.Glow -> Icons.Rounded.WbSunny
+        ArtworkEffect.Border -> Icons.Rounded.CropSquare
     }
 
 private val ArtworkBase.icon: ImageVector

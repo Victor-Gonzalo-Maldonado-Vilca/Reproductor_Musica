@@ -25,5 +25,10 @@ enum class ArtworkEffect(
     Ring("Anillo", "Se llena al reproducir y se vacía en pausa", VinylOnly),
     Progress("Anillo de progreso", "Muestra el avance de la canción alrededor del borde", VinylOnly),
     Tilt("Flotar", "La portada se inclina suavemente en 3D mientras suena", CoverOnly),
+    Arm("Brazo", "La aguja baja sobre el disco al reproducir y se levanta en pausa", VinylOnly),
+    Shine("Reflejo", "Un brillo recorre la portada de vez en cuando", CoverOnly),
+    Bars("Ecualizador", "Barras que bailan al ritmo en la parte baja de la portada", CoverOnly),
+    Glow("Luz ambiental", "Una luz de color respira detrás de la portada", CoverOnly),
+    Border("Borde de progreso", "El avance de la canción recorre el borde de la portada", CoverOnly),
     Pulse("Rebote", "La carátula se encoge en pausa y rebota al reproducir", AnyShape),
 }
