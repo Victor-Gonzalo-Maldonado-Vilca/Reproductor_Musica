@@ -55,6 +55,8 @@ object DriveAccount {
     var adminMode by mutableStateOf(false)
         private set
     var busy by mutableStateOf(false)
+    /** Por qué falló la última comprobación de administrador (para mostrarlo en pantalla). */
+    var detail = ""
     var message by mutableStateOf("")
 
     private lateinit var prefs: android.content.SharedPreferences
@@ -123,20 +125,43 @@ object DriveAccount {
 
     /** Con el permiso de Drive ya dado: comprueba que esta cuenta puede editar la carpeta de música. */
     suspend fun completeAdmin(token: String): Boolean {
-        val folder = OnlineMusic.folderId ?: return false
+        val folder = OnlineMusic.folderId
+        if (folder == null) {
+            detail = "La app no tiene carpeta de música configurada."
+            return false
+        }
         val canEdit = withContext(Dispatchers.IO) {
             runCatching {
-                val u = "https://www.googleapis.com/drive/v3/files/$folder?fields=capabilities(canEdit)&supportsAllDrives=true"
+                val u = "https://www.googleapis.com/drive/v3/files/$folder?fields=name,capabilities(canEdit)&supportsAllDrives=true"
                 val c = URL(u).openConnection() as HttpURLConnection
                 c.setRequestProperty("Authorization", "Bearer $token")
-                try { JSONObject(c.inputStream.bufferedReader().readText()).getJSONObject("capabilities").getBoolean("canEdit") }
-                finally { c.disconnect() }
-            }.getOrDefault(false)
+                try {
+                    if (c.responseCode == 200) {
+                        val o = JSONObject(c.inputStream.bufferedReader().readText())
+                        val ok = o.getJSONObject("capabilities").getBoolean("canEdit")
+                        if (!ok) detail = "Drive ve la carpeta \"${o.optString("name")}\" con esta cuenta, pero solo en modo lectura."
+                        ok
+                    } else {
+                        val body = c.errorStream?.bufferedReader()?.readText().orEmpty()
+                        val reason = runCatching { JSONObject(body).getJSONObject("error").getString("message") }.getOrDefault(body.take(120))
+                        detail = "Drive respondió ${c.responseCode}: $reason"
+                        false
+                    }
+                } finally { c.disconnect() }
+            }.getOrElse { e -> detail = "No se pudo consultar Drive: ${e.message}"; false }
         }
         adminMode = canEdit
         prefs.edit { putBoolean("admin", canEdit) }
+        if (canEdit) detail = ""
         return canEdit
     }
+
+    /**
+     * Token de Drive para una acción de administrador. Si ya diste el permiso, Google lo entrega sin
+     * preguntar; si hace falta aceptar otra vez, devuelve null y hay que volver a activar el modo administrador.
+     */
+    suspend fun adminToken(context: Context): String? =
+        if (!adminMode) null else (authorize(context, SCOPE_DRIVE) as? AuthStep.Done)?.token
 
     fun disableAdmin() {
         adminMode = false

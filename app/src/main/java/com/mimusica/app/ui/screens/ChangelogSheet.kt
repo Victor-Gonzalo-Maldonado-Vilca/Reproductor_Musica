@@ -40,6 +40,12 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("12.1", "Administrar tu nube: renombrar", listOf(
+        "Con el modo administrador activo: Ajustes → Administrar la nube.",
+        "Renombra los archivos de tu Drive como \"Artista - Título\", con vista previa de cada cambio y confirmación.",
+        "Se puede deshacer el último renombrado. Los archivos conservan su identidad: no se pierden estadísticas ni Me gusta.",
+        "Si algo falla a mitad, se detiene y te dice el motivo; lo ya renombrado se puede deshacer.",
+    )),
     Release("12.0", "Cuentas: oyente y administrador", listOf(
         "Nuevo Ajustes → Cuenta, justo debajo de tu perfil: inicia sesión con tu cuenta de Google. No hace falta para escuchar.",
         "Al iniciar sesión, tu nombre en la app pasa a ser el de tu cuenta de Google (puedes cambiarlo después).",

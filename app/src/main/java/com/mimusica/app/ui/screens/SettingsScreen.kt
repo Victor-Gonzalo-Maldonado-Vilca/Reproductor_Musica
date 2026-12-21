@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Contrast
 import com.mimusica.app.ui.theme.ThemeMode
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.foundation.background
@@ -87,6 +88,7 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
     var showSound by remember { mutableStateOf(false) }
     var showOnline by remember { mutableStateOf(false) }
     var showAccount by remember { mutableStateOf(false) }
+    var showAdmin by remember { mutableStateOf(false) }
 
     // ---------- Copia de seguridad ----------
     val context = LocalContext.current
@@ -143,6 +145,7 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
     if (showSound) SoundSheet(onDismiss = { showSound = false })
     if (showOnline) OnlineSettingsSheet(onDismiss = { showOnline = false })
     if (showAccount) AccountSheet(onDismiss = { showAccount = false })
+    if (showAdmin) AdminSheet(onDismiss = { showAdmin = false })
 
     LazyColumn(contentPadding = contentPadding) {
         item {
@@ -184,6 +187,11 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
         item {
             Spacer(Modifier.height(10.dp))
             SettingRow(Icons.Rounded.AccountCircle, "Cuenta", accountSummary(), onClick = { showAccount = true })
+        }
+        if (com.mimusica.app.data.DriveAccount.adminMode) {
+            item {
+                SettingRow(Icons.Rounded.AdminPanelSettings, "Administrar la nube", "Renombrar archivos de tu Drive", onClick = { showAdmin = true })
+            }
         }
 
         item { Group("APARIENCIA") }

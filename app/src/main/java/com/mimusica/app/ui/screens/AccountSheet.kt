@@ -76,7 +76,7 @@ fun AccountSheet(onDismiss: () -> Unit) {
             is AuthStep.Done -> if (admin) {
                 DriveAccount.message =
                     if (DriveAccount.completeAdmin(step.token)) "Modo administrador activado"
-                    else "Esta cuenta no puede editar la carpeta de música en Drive. Pide que te la compartan como Editor."
+                    else "No se pudo activar el modo administrador. ${DriveAccount.detail}"
             } else {
                 DriveAccount.message =
                     if (DriveAccount.completeSignIn(step.token)) "Sesión iniciada" else "No pudimos leer tu correo"
