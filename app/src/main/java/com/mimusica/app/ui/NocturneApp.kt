@@ -237,6 +237,11 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
         onRescan { notify("Canción eliminada del dispositivo", Icons.Rounded.DeleteOutline) }
     }
 
+    // Tocar la canción que ya suena abre el reproductor (ver PlayerController.play).
+    LaunchedEffect(PlayerController.openPlayerRequests) {
+        if (PlayerController.openPlayerRequests > 0) nowPlaying = true
+    }
+
     // Canciones nuevas detectadas solas (ver WatchNewMusic): aviso y el punto de la campana.
     val newCount = MusicRepository.newSongs.size
     var lastNewCount by remember { mutableStateOf(-1) }

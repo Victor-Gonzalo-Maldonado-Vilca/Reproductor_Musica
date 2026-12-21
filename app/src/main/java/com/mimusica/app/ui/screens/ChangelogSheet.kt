@@ -40,6 +40,9 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("5.2", "Seguir escuchando", listOf(
+        "Tocar la canción que ya suena no la reinicia: abre el reproductor y sigue donde iba.",
+    )),
     Release("5.1", "Detalles", listOf(
         "Ya no aparece un destello oscuro al abrir la app en modo claro.",
         "La velocidad solo se cambia desde la canción que está sonando.",

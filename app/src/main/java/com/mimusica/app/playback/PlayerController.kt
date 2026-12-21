@@ -1,5 +1,6 @@
 package com.mimusica.app.playback
 
+import androidx.compose.runtime.mutableIntStateOf
 import android.animation.ValueAnimator
 import android.animation.AnimatorListenerAdapter
 import android.animation.Animator
@@ -222,8 +223,23 @@ object PlayerController {
         }
     }
 
+    /**
+     * Sube cada vez que se toca la canción que ya está sonando: la interfaz lo escucha para abrir
+     * el reproductor en vez de reiniciarla.
+     */
+    var openPlayerRequests by mutableIntStateOf(0)
+        private set
+
     fun play(songs: List<Song>, startIndex: Int = 0, shuffled: Boolean = false) {
         if (songs.isEmpty()) return
+        // Tocar la canción que ya suena no la reinicia: sigue donde iba (y se reanuda si estaba en
+        // pausa) y se abre el reproductor. El aleatorio sí empieza de nuevo, porque eso se pidió.
+        val target = songs.getOrNull(startIndex)
+        if (!shuffled && target != null && target.id == currentSongId && controller != null) {
+            if (controller?.isPlaying != true) togglePlay()
+            openPlayerRequests++
+            return
+        }
         val c = controller ?: run {
             // Aún se está conectando (pasa en el primer segundo tras abrir la app): se reproduce al conectar.
             pendingPlay = { play(songs, startIndex, shuffled) }
