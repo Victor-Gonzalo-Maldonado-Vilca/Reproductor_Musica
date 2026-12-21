@@ -1,6 +1,5 @@
 package com.mimusica.app.ui
 
-import com.mimusica.app.ui.components.WhileVisibleEffect
 import android.Manifest
 import android.app.Activity
 import android.app.RecoverableSecurityException
@@ -16,7 +15,8 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.mimusica.app.data.SongFiles
-import com.mimusica.app.ui.screens.EditSongDialog
+import com.mimusica.app.ui.screens.EditSongSheet
+import com.mimusica.app.ui.components.forgetAlbumArt
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
@@ -225,9 +225,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
     BackHandler(enabled = nowPlaying || stack.isNotEmpty() || tab != Tab.Home) { actions.back() }
 
     // Actualiza la barra de progreso mientras suena música.
-    // Solo con la app en pantalla: en segundo plano nadie ve la barra (el conteo de
-    // reproducciones no depende de esto, se cierra al cambiar de canción o pausar).
-    WhileVisibleEffect(PlayerController.isPlaying) {
+    LaunchedEffect(PlayerController.isPlaying) {
         while (PlayerController.isPlaying) {
             PlayerController.tick()
             delay(500)
@@ -338,10 +336,12 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
         SpeedSheet(onDismiss = { showSpeed = false })
     }
     editingSong?.let { song ->
-        EditSongDialog(song, onDismiss = { editingSong = null }) { title, artist, album ->
+        EditSongSheet(song, onDismiss = { editingSong = null }) { tags, cover ->
             editingSong = null
             withFileAccess(SongFiles.writeRequest(context, song)) {
-                SongFiles.writeTags(context, song, title, artist, album)
+                SongFiles.writeTags(context, song, tags, cover)
+                // La portada en memoria es la vieja: se olvida para leer la nueva del archivo.
+                if (cover != null) forgetAlbumArt(song.albumId)
                 onRescan { notify("Información actualizada", Icons.Rounded.Edit) }
             }
         }

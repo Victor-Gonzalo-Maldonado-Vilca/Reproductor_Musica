@@ -7,7 +7,6 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
@@ -25,7 +24,6 @@ class PlaybackService : MediaSessionService() {
 
     private var session: MediaSession? = null
 
-    @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
         val player = ExoPlayer.Builder(this)
@@ -38,19 +36,6 @@ class PlaybackService : MediaSessionService() {
             )
             .setHandleAudioBecomingNoisy(true) // pausa al desconectar audífonos
             .setWakeMode(C.WAKE_MODE_LOCAL)
-            .build()
-        // Descarga de audio: si el teléfono lo soporta, el chip de sonido decodifica la música
-        // en vez del procesador, que puede dormir. Es lo que más ahorra batería y calor en
-        // segundo plano. Solo se usa si no corta entre canciones (gapless) y si permite
-        // cambiar la velocidad; si no, ExoPlayer sigue como siempre.
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setAudioOffloadPreferences(
-                TrackSelectionParameters.AudioOffloadPreferences.Builder()
-                    .setAudioOffloadMode(TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED)
-                    .setIsGaplessSupportRequired(true)
-                    .setIsSpeedChangeSupportRequired(true)
-                    .build(),
-            )
             .build()
 
         val openApp = PendingIntent.getActivity(

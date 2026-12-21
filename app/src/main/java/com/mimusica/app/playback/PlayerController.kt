@@ -93,12 +93,7 @@ object PlayerController {
     }
 
     private val listener = object : Player.Listener {
-        // La cola solo se recalcula si cambió (lista o aleatorio): con miles de canciones, hacerlo
-        // en cada evento (play, pausa, posición...) gastaba CPU también en segundo plano.
-        override fun onEvents(player: Player, events: Player.Events) = sync(
-            player,
-            rebuildQueue = events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED),
-        )
+        override fun onEvents(player: Player, events: Player.Events) = sync(player)
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val playing = controller?.isPlaying == true
@@ -150,7 +145,7 @@ object PlayerController {
             // El reproductor del servicio arranca en 1x: se le aplica la velocidad que eligió el usuario.
             c.setPlaybackSpeed(LibraryStore.playbackSpeed)
             startListening(c.currentMediaItem?.mediaId?.toLongOrNull(), c.isPlaying)
-            sync(c, rebuildQueue = true)
+            sync(c)
             pendingPlay?.let { play -> pendingPlay = null; play() }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -316,7 +311,7 @@ object PlayerController {
         LibraryStore.saveSpeed(value)
     }
 
-    private fun sync(p: Player, rebuildQueue: Boolean) {
+    private fun sync(p: Player) {
         currentSongId = p.currentMediaItem?.mediaId?.toLongOrNull()
         isPlaying = p.isPlaying
         shuffle = p.shuffleModeEnabled
@@ -324,7 +319,6 @@ object PlayerController {
         positionMs = p.currentPosition.coerceAtLeast(0)
         durationMs = p.duration.coerceAtLeast(0)
         speed = p.playbackParameters.speed
-        if (!rebuildQueue) return
         val items = mutableListOf<QueueItem>()
         val timeline = p.currentTimeline
         var i = timeline.getFirstWindowIndex(p.shuffleModeEnabled)

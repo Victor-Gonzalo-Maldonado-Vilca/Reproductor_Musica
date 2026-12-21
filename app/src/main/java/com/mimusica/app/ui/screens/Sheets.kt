@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
@@ -89,7 +91,10 @@ private fun SheetRow(
     }
 }
 
-/** Menú "⋮" de una canción. */
+/**
+ * Menú "⋮" de una canción. Ordenado por uso: Me gusta en el encabezado, las acciones de
+ * reproducción como accesos rápidos, después navegación y al final lo que modifica el archivo.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SongOptionsSheet(
@@ -109,81 +114,82 @@ fun SongOptionsSheet(
         Column(
             Modifier
                 .navigationBarsPadding()
-                .padding(bottom = 12.dp)
+                .padding(bottom = 8.dp)
         ) {
+            // ---------- Encabezado: canción + Me gusta ----------
             Row(
-                Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                Modifier.padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Artwork(song, 48.dp)
+                Artwork(song, 56.dp, corner = 12.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        song.title,
-                        color = Nocturne.TextPrimary,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        song.title, color = Nocturne.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.height(2.dp))
                     Text(
-                        "${song.artist}  •  ${song.format}",
-                        color = Nocturne.TextSecondary,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        "${song.artist}  •  ${song.format}", color = Nocturne.TextSecondary, fontSize = 13.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
+                val fav = LibraryStore.isFavorite(song.id)
+                Icon(
+                    if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    if (fav) "Quitar de Me gusta" else "Agregar a Me gusta",
+                    tint = if (fav) Nocturne.Lavender else Nocturne.TextSecondary,
+                    modifier = Modifier.clip(CircleShape).clickable { LibraryStore.toggleFavorite(song.id) }
+                        .padding(12.dp).size(24.dp),
+                )
             }
-            Spacer(Modifier.height(8.dp))
-            val fav = LibraryStore.isFavorite(song.id)
-            SheetRow(
-                if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                if (fav) "Quitar de Me gusta" else "Agregar a Me gusta",
-                tint = if (fav) Nocturne.Lavender else Nocturne.TextPrimary,
-            ) { LibraryStore.toggleFavorite(song.id); onDismiss() }
-            SheetRow(
-                Icons.AutoMirrored.Rounded.PlaylistPlay, "Reproducir a continuación"
-            ) { onPlayNext(); onDismiss() }
-            SheetRow(
-                Icons.AutoMirrored.Rounded.QueueMusic, "Agregar a la cola"
-            ) { onAddToQueue(); onDismiss() }
-            SheetRow(
-                Icons.AutoMirrored.Rounded.PlaylistAdd, "Agregar a una playlist"
-            ) { onAddToPlaylist() }
-            SheetRow(Icons.Rounded.Speed, "Velocidad") {
-                onSpeed()
+
+            // ---------- Accesos rápidos ----------
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuickAction(Icons.AutoMirrored.Rounded.PlaylistPlay, "Siguiente", Modifier.weight(1f)) { onPlayNext(); onDismiss() }
+                QuickAction(Icons.AutoMirrored.Rounded.QueueMusic, "A la cola", Modifier.weight(1f)) { onAddToQueue(); onDismiss() }
+                QuickAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Playlist", Modifier.weight(1f)) { onAddToPlaylist() }
+                QuickAction(Icons.Rounded.Speed, "Velocidad", Modifier.weight(1f)) { onSpeed() }
             }
+            Spacer(Modifier.height(10.dp))
+
+            // ---------- Navegación ----------
+            if (song.isWhatsApp) {
+                // Los audios de WhatsApp no tienen álbum ni artista reales: llevamos a su sección.
+                SheetRow(Icons.Rounded.Share, "Ir a Audios de WhatsApp") { onOpen(Collection.WhatsApp); onDismiss() }
+            } else {
+                SheetRow(Icons.Rounded.Album, "Ir al álbum") { onOpen(Collection.AlbumOf(song.albumId)); onDismiss() }
+                SheetRow(Icons.Rounded.Person, "Ir al artista") { onOpen(Collection.ArtistOf(song.artist)); onDismiss() }
+            }
+            if (fromPlaylistId != null) {
+                SheetRow(Icons.Rounded.RemoveCircleOutline, "Quitar de esta playlist") { onRemoveFromPlaylist(); onDismiss() }
+            }
+
+            // ---------- Archivo ----------
+            HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 6.dp), color = Nocturne.SurfaceHigher)
             // Los audios de WhatsApp (.opus) no tienen etiquetas que editar.
             if (!song.isWhatsApp) {
                 SheetRow(Icons.Rounded.Edit, "Editar información") { onEdit() }
             }
-            if (fromPlaylistId != null) {
-                SheetRow(
-                    Icons.Rounded.RemoveCircleOutline,
-                    "Quitar de esta playlist",
-                    tint = Color(0xFFFF8A9A)
-                ) {
-                    onRemoveFromPlaylist(); onDismiss()
-                }
-            }
-            if (song.isWhatsApp) {
-                // Los audios de WhatsApp no tienen álbum ni artista reales: llevamos a su sección.
-                SheetRow(
-                    Icons.Rounded.Share, "Ir a Audios de WhatsApp"
-                ) { onOpen(Collection.WhatsApp); onDismiss() }
-            } else {
-                SheetRow(
-                    Icons.Rounded.Album, "Ir al álbum"
-                ) { onOpen(Collection.AlbumOf(song.albumId)); onDismiss() }
-                SheetRow(
-                    Icons.Rounded.Person, "Ir al artista"
-                ) { onOpen(Collection.ArtistOf(song.artist)); onDismiss() }
-            }
-            SheetRow(
-                Icons.Rounded.DeleteOutline, "Eliminar del dispositivo", tint = Color(0xFFFF8A9A),
-            ) { onDelete() }
+            SheetRow(Icons.Rounded.DeleteOutline, "Eliminar del dispositivo", tint = Color(0xFFFF8A9A)) { onDelete() }
         }
+    }
+}
+
+/** Botón cuadrado con ícono y texto corto, para las acciones más usadas del menú. */
+@Composable
+private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Nocturne.SurfaceHigh)
+            .clickable(onClick = onClick)
+            .padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, null, tint = Nocturne.TextPrimary, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(6.dp))
+        Text(label, color = Nocturne.TextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -645,59 +651,6 @@ fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onConfirm:
                     "Cancelar", color = Nocturne.TextSecondary
                 )
             }
-        },
-    )
-}
-
-/** Editar título, artista y álbum de una canción (se guardan dentro del archivo). */
-@Composable
-fun EditSongDialog(song: Song, onDismiss: () -> Unit, onSave: (title: String, artist: String, album: String) -> Unit) {
-    // Los textos de relleno ("Artista desconocido"...) no son datos reales: se empieza vacío.
-    var title by remember { mutableStateOf(song.title) }
-    var artist by remember { mutableStateOf(if (song.artist == "Artista desconocido") "" else song.artist) }
-    var album by remember { mutableStateOf(if (song.album == "Álbum desconocido") "" else song.album) }
-    val colors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = Nocturne.Purple,
-        unfocusedBorderColor = Nocturne.SurfaceHigher,
-        focusedTextColor = Nocturne.TextPrimary,
-        unfocusedTextColor = Nocturne.TextPrimary,
-        focusedLabelColor = Nocturne.Cyan,
-        unfocusedLabelColor = Nocturne.TextSecondary,
-        cursorColor = Nocturne.Cyan,
-    )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Nocturne.Surface,
-        title = { Text("Editar información", color = Nocturne.TextPrimary) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(
-                    Triple("Título", title) { v: String -> title = v },
-                    Triple("Artista", artist) { v: String -> artist = v },
-                    Triple("Álbum", album) { v: String -> album = v },
-                ).forEach { (label, value, onChange) ->
-                    OutlinedTextField(
-                        value = value,
-                        onValueChange = { onChange(it.take(120)) },
-                        label = { Text(label) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = colors,
-                    )
-                }
-                Text(
-                    "Se guarda dentro del archivo, así que también se verá en otras apps.",
-                    color = Nocturne.TextMuted, fontSize = 13.sp,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(title, artist, album) }, enabled = title.isNotBlank()) {
-                Text("Guardar", color = if (title.isNotBlank()) Nocturne.Cyan else Nocturne.TextMuted)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar", color = Nocturne.TextSecondary) }
         },
     )
 }
