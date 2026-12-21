@@ -50,6 +50,15 @@ object LibraryStore {
         prefs.edit().putString("theme_mode", mode.name).apply()
     }
 
+    /** Combinación de colores elegida (Ajustes → Apariencia). */
+    var accentTheme by mutableStateOf(com.mimusica.app.ui.theme.AccentTheme.Nocturne)
+        private set
+
+    fun changeAccentTheme(a: com.mimusica.app.ui.theme.AccentTheme) {
+        accentTheme = a
+        prefs.edit().putString("accent_theme", a.name).apply()
+    }
+
     /** Subir y bajar el volumen suavemente al reproducir y pausar. */
     var smoothFade by mutableStateOf(true)
         private set
@@ -124,6 +133,8 @@ object LibraryStore {
             LibrarySort.decode(prefs.getString(k, null))?.let { k.removePrefix("sort_") to it }
         }.toMap()
         themeMode = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme_mode", null) } ?: ThemeMode.System
+        accentTheme = com.mimusica.app.ui.theme.AccentTheme.entries.firstOrNull { it.name == prefs.getString("accent_theme", null) }
+            ?: com.mimusica.app.ui.theme.AccentTheme.Nocturne
         playbackSpeed = prefs.getFloat("playback_speed", 1f)
         eqEnabled = prefs.getBoolean("eq_enabled", false)
         eqPreset = EqPreset.entries.firstOrNull { it.name == prefs.getString("eq_preset", null) } ?: EqPreset.Flat

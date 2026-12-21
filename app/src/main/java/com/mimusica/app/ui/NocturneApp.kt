@@ -374,6 +374,8 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
             modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 10.dp, end = 14.dp),
         ) {
             val p = DriveAdmin.progress
+            val red = DriveAdmin.label == "Eliminando"
+            val tone = if (red) Nocturne.Danger else Nocturne.Cyan
             val animated by androidx.compose.animation.core.animateFloatAsState(p.coerceAtLeast(0f), label = "progreso")
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
@@ -387,19 +389,19 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
                     if (p >= 0f) {
                         androidx.compose.material3.CircularProgressIndicator(
                             progress = { animated },
-                            modifier = Modifier.size(48.dp), color = Nocturne.Cyan,
+                            modifier = Modifier.size(48.dp), color = tone,
                             trackColor = Nocturne.SurfaceHigher, strokeWidth = 3.dp,
                         )
                         Text("${(animated * 100).toInt()}", color = Nocturne.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     } else {
                         androidx.compose.material3.CircularProgressIndicator(
-                            modifier = Modifier.size(48.dp), color = Nocturne.Cyan, trackColor = Color.Transparent, strokeWidth = 3.dp,
+                            modifier = Modifier.size(48.dp), color = tone, trackColor = Color.Transparent, strokeWidth = 3.dp,
                         )
-                        Icon(Icons.Rounded.CloudUpload, "Trabajando en tu Drive", tint = Nocturne.Cyan, modifier = Modifier.size(20.dp))
+                        Icon(if (red) Icons.Rounded.DeleteOutline else Icons.Rounded.CloudUpload, "Trabajando en tu Drive", tint = tone, modifier = Modifier.size(20.dp))
                     }
                 }
                 if (DriveAdmin.label.isNotEmpty()) {
-                    Text(DriveAdmin.label, color = Nocturne.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+                    Text(DriveAdmin.label, color = if (red) Nocturne.Danger else Nocturne.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }

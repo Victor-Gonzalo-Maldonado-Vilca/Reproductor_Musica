@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
         com.mimusica.app.data.DriveAccount.init(this)
 
         setContent {
-            NocturneTheme(LibraryStore.themeMode) {
+            NocturneTheme(LibraryStore.themeMode, LibraryStore.accentTheme) {
                 // Íconos de la barra de estado y de navegación: claros sobre fondo oscuro y al revés.
                 val dark = Nocturne.isDark
                 LaunchedEffect(dark, LibraryStore.themeMode) {

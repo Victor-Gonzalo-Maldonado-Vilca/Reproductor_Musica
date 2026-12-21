@@ -40,6 +40,11 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("13.0", "Elige tu color", listOf(
+        "Ajustes → Apariencia → Color de acento: 6 combinaciones (Nocturne, Atardecer, Océano, Bosque, Rubí y Lavanda).",
+        "Cambia botones, barras de progreso, íconos y tarjetas destacadas, en modo claro y oscuro. Los colores del Top 50 no cambian.",
+        "La burbuja de Drive es roja al eliminar.",
+    )),
     Release("12.5", "Progreso en la burbuja", listOf(
         "La burbuja de la esquina ahora muestra el porcentaje real al subir canciones o guardar cambios en Drive.",
         "Al subir varias, debajo aparece cuál va (por ejemplo 2/5). Al eliminar, gira sin porcentaje.",

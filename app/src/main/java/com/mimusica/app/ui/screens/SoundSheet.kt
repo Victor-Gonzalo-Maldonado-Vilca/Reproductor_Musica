@@ -261,7 +261,7 @@ private fun BandSlider(db: Float, label: String, hz: Int, modifier: Modifier, on
                 val y = mid - db / EQ_MAX_DB * mid
                 val top = minOf(y, mid)
                 drawRoundRect(
-                    Brush.verticalGradient(listOf(Color(0xFF9A7BFA), Color(0xFF55C8F2))),
+                    Brush.verticalGradient(Nocturne.palette.accent),
                     Offset(x, top), Size(barW, kotlin.math.abs(y - mid).coerceAtLeast(1f)), CornerRadius(barW / 2),
                 )
                 drawCircle(Color.White, 9.dp.toPx(), Offset(size.width / 2, y))

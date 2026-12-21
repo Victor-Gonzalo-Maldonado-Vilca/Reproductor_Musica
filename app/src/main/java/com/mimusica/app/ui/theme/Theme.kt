@@ -10,12 +10,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
 /** Tema elegido en Ajustes. */
 enum class ThemeMode(val label: String) {
     System("Sistema"),
     Light("Claro"),
     Dark("Oscuro"),
+}
+
+/** Combinación de colores de la app (Ajustes → Apariencia → Color de acento). */
+enum class AccentTheme(val label: String, val primary: Color, val secondary: Color) {
+    Nocturne("Nocturne", Color(0xFF8B7CF6), Color(0xFF4FD8EE)),
+    Atardecer("Atardecer", Color(0xFFF472B6), Color(0xFFFB923C)),
+    Oceano("Océano", Color(0xFF5B9CF8), Color(0xFF2DD4BF)),
+    Bosque("Bosque", Color(0xFF34D399), Color(0xFFA3E635)),
+    Rubi("Rubí", Color(0xFFF43F5E), Color(0xFFFFB347)),
+    Lavanda("Lavanda", Color(0xFFA78BFA), Color(0xFFF0ABFC)),
 }
 
 /** Todos los colores que cambian entre modo claro y oscuro. */
@@ -40,6 +51,8 @@ class Palette(
     /** Parte de arriba del reproductor y de los permisos (se funde con el fondo). */
     val topGlow: Color,
     val topGlow2: Color,
+    /** Degradado de los botones principales. */
+    val accent: List<Color>,
 )
 
 private val DarkPalette = Palette(
@@ -61,6 +74,7 @@ private val DarkPalette = Palette(
     hero = listOf(Color(0xFF2A2350), Color(0xFF16303C)),
     topGlow = Color(0xFF231C45),
     topGlow2 = Color(0xFF141A26),
+    accent = listOf(Color(0xFF9A7BFA), Color(0xFF55C8F2)),
 )
 
 /** Claro: fondo gris muy suave, tarjetas blancas y el morado/cian algo más intensos para leerse bien. */
@@ -83,7 +97,34 @@ private val LightPalette = Palette(
     hero = listOf(Color(0xFFE6DFFF), Color(0xFFD8F1F6)),
     topGlow = Color(0xFFE4DDFF),
     topGlow2 = Color(0xFFEDF1F8),
+    accent = listOf(Color(0xFF9A7BFA), Color(0xFF55C8F2)),
 )
+
+/** La misma paleta (claro u oscuro) con los dos colores de acento de [a]; los fondos y textos no cambian. */
+private fun Palette.tinted(a: AccentTheme): Palette {
+    if (a == AccentTheme.Nocturne) return this
+    val p = a.primary
+    val s = a.secondary
+    return if (isDark) Palette(
+        isDark = true, background = background, surface = surface, surfaceHigh = surfaceHigh, surfaceHigher = surfaceHigher,
+        textPrimary = textPrimary, textSecondary = textSecondary, textMuted = textMuted,
+        lavender = lerp(p, Color.White, 0.35f), purple = p, cyan = s,
+        cyanDim = lerp(background, s, 0.2f), purpleDim = lerp(background, p, 0.28f),
+        danger = danger, dangerDim = dangerDim,
+        hero = listOf(lerp(background, p, 0.3f), lerp(background, s, 0.2f)),
+        topGlow = lerp(background, p, 0.24f), topGlow2 = lerp(background, s, 0.08f),
+        accent = listOf(lerp(p, Color.White, 0.15f), lerp(s, Color.White, 0.1f)),
+    ) else Palette(
+        isDark = false, background = background, surface = surface, surfaceHigh = surfaceHigh, surfaceHigher = surfaceHigher,
+        textPrimary = textPrimary, textSecondary = textSecondary, textMuted = textMuted,
+        lavender = lerp(p, Color.Black, 0.3f), purple = lerp(p, Color.Black, 0.12f), cyan = lerp(s, Color.Black, 0.35f),
+        cyanDim = lerp(Color.White, s, 0.18f), purpleDim = lerp(Color.White, p, 0.16f),
+        danger = danger, dangerDim = dangerDim,
+        hero = listOf(lerp(Color.White, p, 0.2f), lerp(Color.White, s, 0.2f)),
+        topGlow = lerp(Color.White, p, 0.18f), topGlow2 = lerp(background, s, 0.08f),
+        accent = listOf(lerp(p, Color.White, 0.1f), lerp(s, Color.White, 0.05f)),
+    )
+}
 
 /**
  * Colores de la app. Leen la paleta activa, así que toda la interfaz cambia sola de claro a
@@ -113,7 +154,7 @@ object Nocturne {
     val TopGlow2 get() = palette.topGlow2
 
     /** Degradado morado → cian de los botones principales (igual en los dos modos). */
-    val Accent = Brush.linearGradient(listOf(Color(0xFF9A7BFA), Color(0xFF55C8F2)))
+    val Accent get() = Brush.linearGradient(palette.accent)
 
     /** Portadas generadas cuando una canción no tiene carátula. */
     val CoverGradients = listOf(
@@ -148,13 +189,13 @@ private fun schemeOf(p: Palette) = if (p.isDark) {
 
 /** Aplica el tema: [mode] Sistema sigue al teléfono (y cambia en vivo si el teléfono cambia). */
 @Composable
-fun NocturneTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
+fun NocturneTheme(mode: ThemeMode = ThemeMode.System, accent: AccentTheme = AccentTheme.Nocturne, content: @Composable () -> Unit) {
     val dark = when (mode) {
         ThemeMode.System -> isSystemInDarkTheme()
         ThemeMode.Light -> false
         ThemeMode.Dark -> true
     }
-    val palette = if (dark) DarkPalette else LightPalette
+    val palette = androidx.compose.runtime.remember(dark, accent) { (if (dark) DarkPalette else LightPalette).tinted(accent) }
     // Se fija antes de dibujar el contenido, así todo lo de abajo ya lee la paleta correcta.
     if (Nocturne.palette !== palette) Nocturne.palette = palette
     MaterialTheme(colorScheme = schemeOf(palette), content = content)

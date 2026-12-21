@@ -23,6 +23,10 @@ import com.mimusica.app.ui.theme.ThemeMode
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -188,6 +192,7 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
 
         item { Group("APARIENCIA") }
         item { ThemePicker() }
+        item { AccentPicker() }
         item {
             // Todo lo de la carátula vive en su propia hoja: Ajustes no crece al sumar efectos.
             val base = LibraryStore.artworkBase
@@ -336,6 +341,47 @@ const val PRIVACY_TEXT = """Nocturne reproduce los archivos de música guardados
 Si desinstalas la app, toda esta información se borra."""
 
 /** Tema: Sistema / Claro / Oscuro. El cambio se ve al instante. */
+/** Color de acento: unas pocas combinaciones ya preparadas. */
+@Composable
+private fun AccentPicker() {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Nocturne.Surface)
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Palette, null, tint = Nocturne.Lavender, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Color de acento", color = Nocturne.TextPrimary, fontSize = 16.sp)
+                Text(LibraryStore.accentTheme.label, color = Nocturne.TextSecondary, fontSize = 13.sp)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            com.mimusica.app.ui.theme.AccentTheme.entries.forEach { a ->
+                val selected = a == LibraryStore.accentTheme
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .then(if (selected) Modifier.border(2.5.dp, Nocturne.TextPrimary, androidx.compose.foundation.shape.CircleShape) else Modifier)
+                        .padding(4.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(a.primary, a.secondary)))
+                        .clickable { LibraryStore.changeAccentTheme(a) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (selected) Icon(Icons.Rounded.Check, a.label, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ThemePicker() {
     Column(
