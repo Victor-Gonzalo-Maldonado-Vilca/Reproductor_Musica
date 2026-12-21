@@ -138,12 +138,27 @@ object PlayerController {
 
     fun connect(context: Context) {
         releasePending = false
+        // Si la conexión anterior se cortó (por ejemplo, al quitar la app de recientes), se rehace.
+        if (controller?.isConnected == false) releaseNow()
         if (future != null) return
-        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val f = MediaController.Builder(context, token).buildAsync()
+        // Se usa el contexto de la APP, no el de la pantalla: si la conexión colgara de la pantalla,
+        // Android la cortaría al cerrarla y los controles dejarían de responder aunque la música siga.
+        val app = context.applicationContext
+        val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
+        val f = MediaController.Builder(app, token)
+            .setListener(object : MediaController.Listener {
+                override fun onDisconnected(controller: MediaController) {
+                    // El servicio se detuvo o la conexión se perdió: se olvida para reconectar luego.
+                    if (this@PlayerController.controller === controller) releaseNow()
+                }
+            })
+            .buildAsync()
         future = f
         f.addListener({
-            val c = runCatching { f.get() }.getOrNull() ?: return@addListener
+            val c = runCatching { f.get() }.getOrNull() ?: run {
+                if (future === f) future = null // falló: que el próximo intento conecte de nuevo
+                return@addListener
+            }
             // Primero se guarda en `controller`: lo pendiente (play, restaurar sesión) lo necesita.
             controller = c
             c.addListener(listener)

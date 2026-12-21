@@ -40,6 +40,9 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("5.6", "Corrección: app bloqueada", listOf(
+        "Al quitar Nocturne de recientes la música seguía, pero al volver los controles no respondían. Ya no pasa.",
+    )),
     Release("5.5", "Nuevo diseño al nombrar", listOf(
         "Crear o renombrar una playlist y cambiar tu nombre usan un diálogo con el estilo de Nocturne.",
         "Ideas de nombre para tus playlists nuevas, con un toque.",

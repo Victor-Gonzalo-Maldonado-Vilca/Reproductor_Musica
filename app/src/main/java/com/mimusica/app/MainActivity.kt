@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
 
                 if (granted) {
                     LaunchedEffect(Unit) {
-                        PlayerController.connect(this@MainActivity)
+                        PlayerController.connect(applicationContext)
                         rescan {
                             PlayerController.restoreLastSession()
                         }
@@ -167,6 +167,12 @@ class MainActivity : ComponentActivity() {
 
     private fun hasAudioPermission() =
         ContextCompat.checkSelfPermission(this, audioPermission) == PackageManager.PERMISSION_GRANTED
+
+    /** Al volver a la app, si la conexión con el reproductor se perdió, se rehace. */
+    override fun onStart() {
+        super.onStart()
+        if (hasAudioPermission()) PlayerController.connect(applicationContext)
+    }
 
     override fun onDestroy() {
         if (isFinishing) PlayerController.release()
