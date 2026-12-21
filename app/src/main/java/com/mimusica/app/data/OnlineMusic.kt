@@ -146,7 +146,9 @@ object OnlineMusic {
     suspend fun refresh() {
         val folder = folderId ?: return
         if (!hasKey) { state = OnlineState.NoKey; return }
-        if (state == OnlineState.Loading) return
+        // Si una lectura anterior se quedó colgada (más de 2 minutos), se permite empezar otra.
+        if (state == OnlineState.Loading && System.currentTimeMillis() - refreshStart < 120_000L) return
+        refreshStart = System.currentTimeMillis()
         state = OnlineState.Loading
         try {
             val files = withContext(Dispatchers.IO) { listAudio(folder) }
@@ -171,8 +173,16 @@ object OnlineMusic {
             state = OnlineState.Error(e.message ?: "No se pudo leer la carpeta")
         } catch (e: IOException) {
             state = OnlineState.Error("Sin conexión a internet")
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            // Se cortó a medias (por ejemplo, al cambiar de pestaña): no puede quedar "Leyendo…" para siempre.
+            if (state == OnlineState.Loading) state = idleState()
+            throw e
+        } catch (e: Exception) {
+            state = OnlineState.Error("No se pudo leer la carpeta (${e.javaClass.simpleName})")
         }
     }
+
+    private var refreshStart = 0L
 
     private class DriveFile(val id: String, val name: String, val mime: String, val size: Long, val modified: Long, val folder: String)
 

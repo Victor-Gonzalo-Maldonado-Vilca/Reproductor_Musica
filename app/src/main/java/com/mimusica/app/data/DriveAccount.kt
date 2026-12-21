@@ -54,6 +54,9 @@ object DriveAccount {
     /** El modo administrador está activo: hay permiso de Drive y la carpeta se puede editar. */
     var adminMode by mutableStateOf(false)
         private set
+    /** Nombre de la cuenta de Google (el último que se leyó al iniciar sesión). */
+    var displayName: String? = null
+        private set
     var busy by mutableStateOf(false)
     /** Por qué falló la última comprobación de administrador (para mostrarlo en pantalla). */
     var detail = ""
@@ -119,7 +122,11 @@ object DriveAccount {
         email = mail
         prefs.edit { putString("email", mail) }
         // El nombre de la cuenta pasa a ser tu nombre en la app (lo puedes cambiar después en Ajustes).
-        info.optString("name").trim().takeIf { it.isNotEmpty() }?.let { LibraryStore.saveUserName(it) }
+        val name = info.optString("name").trim().takeIf { it.isNotEmpty() }
+        displayName = name
+        name?.let { LibraryStore.saveUserName(it) }
+        // Misma sesión de Google, ahora también en tu cuenta de Nocturne (nube).
+        CloudAccount.link(token, mail, name)
         return true
     }
 
@@ -169,6 +176,7 @@ object DriveAccount {
     }
 
     fun signOut() {
+        CloudAccount.signOut()
         email = null
         adminMode = false
         prefs.edit { clear() }

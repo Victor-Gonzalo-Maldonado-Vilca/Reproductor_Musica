@@ -11,6 +11,11 @@ val driveProps = Properties().apply {
     rootProject.file("drive.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
+// Cuentas de Nocturne (Firebase): van en firebase.properties (raíz, ignorado por git). Se crea con tools/firebase_config.py.
+val firebaseProps = Properties().apply {
+    rootProject.file("firebase.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+
 android {
     namespace = "com.mimusica.app"
     compileSdk {
@@ -21,12 +26,15 @@ android {
         applicationId = "com.mimusica.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 43
-        versionName = "13.2"
+        versionCode = 45
+        versionName = "14.1"
         buildConfigField("String", "DRIVE_API_KEY", "\"${driveProps.getProperty("DRIVE_API_KEY", "")}\"")
         // Carpeta de Drive que la app usa sola, sin pegar el enlace (opcional).
         // Correos con rol de administrador, separados por coma (opcional). Drive sigue mandando: sin permiso de edición no se puede cambiar nada.
         buildConfigField("String", "ADMIN_EMAILS", "\"${driveProps.getProperty("ADMIN_EMAILS", "")}\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${firebaseProps.getProperty("FIREBASE_API_KEY", "")}\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"${firebaseProps.getProperty("FIREBASE_APP_ID", "")}\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${firebaseProps.getProperty("FIREBASE_PROJECT_ID", "")}\"")
         buildConfigField("String", "DRIVE_FOLDER", "\"${driveProps.getProperty("DRIVE_FOLDER", "")}\"")
     }
 
@@ -65,6 +73,10 @@ dependencies {
     implementation(libs.androidx.media3.datasource)
     // Iniciar sesión con Google (cuenta y modo administrador de la música online).
     implementation(libs.play.services.auth)
+    // Cuentas y datos de cada persona en la nube.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
 

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mimusica.app.data.AccountRole
 import com.mimusica.app.data.AuthStep
+import com.mimusica.app.data.CloudAccount
 import com.mimusica.app.data.DriveAccount
 import com.mimusica.app.ui.theme.Nocturne
 import kotlinx.coroutines.launch
@@ -125,6 +126,13 @@ fun AccountSheet(onDismiss: () -> Unit) {
                     AccountButton(if (DriveAccount.busy) "Conectando…" else "Iniciar sesión con Google", enabled = !DriveAccount.busy) { start(false) }
                 } else {
                     CardHeader(Icons.Rounded.AccountCircle, email, "Rol: ${DriveAccount.role.label}") {}
+                    if (CloudAccount.configured) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            if (CloudAccount.signedIn) "Cuenta de Nocturne conectada" else "Sin conexión con tu cuenta de Nocturne. ${CloudAccount.error}",
+                            color = if (CloudAccount.signedIn) Nocturne.Cyan else Nocturne.Danger, fontSize = 13.sp,
+                        )
+                    }
                     Spacer(Modifier.height(14.dp))
                     AccountButton("Cerrar sesión", Nocturne.Danger) { DriveAccount.signOut(); DriveAccount.message = "" }
                 }

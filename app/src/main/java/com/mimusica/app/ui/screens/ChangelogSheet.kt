@@ -40,6 +40,15 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("14.1", "Online no se queda cargando", listOf(
+        "Arreglo: la pestaña Online podía quedarse en \"Leyendo tu carpeta de Drive…\" para siempre si la lectura se cortaba (por ejemplo, al cambiar de pestaña) o fallaba de forma inesperada.",
+        "Ahora, si se corta vuelve a su estado normal, y si falla muestra el motivo con el botón de reintentar.",
+    )),
+    Release("14.0", "Cuentas de Nocturne", listOf(
+        "Al iniciar sesión con Google, también se crea tu cuenta de Nocturne en la nube (Firebase), con tu propio perfil.",
+        "Es la base para guardar tus Me gusta, playlists y estadísticas por persona. No hace falta cuenta para escuchar.",
+        "Ajustes → Cuenta muestra si tu cuenta de Nocturne está conectada.",
+    )),
     Release("13.2", "Canciones repetidas, unidas", listOf(
         "Si una canción de tu nube también está en el teléfono (por ejemplo, una que descargaste), Nocturne la reconoce por artista y título.",
         "Se marca con ✓ en Online y ya no se vuelve a descargar.",

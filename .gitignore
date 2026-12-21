@@ -13,6 +13,8 @@
 .kotlin
 /supabase.properties
 /drive.properties
+/firebase.properties
+google-services.json
 
 # Carpetas personales (APKs y herramientas), no son parte de la app
 /apks/
