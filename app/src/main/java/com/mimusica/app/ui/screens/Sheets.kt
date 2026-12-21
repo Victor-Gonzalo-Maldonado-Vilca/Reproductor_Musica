@@ -1,5 +1,26 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.border
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -248,7 +269,7 @@ fun AddToPlaylistSheet(songIds: List<Long>, onDismiss: () -> Unit, onDone: (Stri
         }
     }
     if (creating) {
-        NameDialog("Nueva playlist", "", onDismiss = { creating = false }) { name ->
+        NewPlaylistDialog(onDismiss = { creating = false }) { name ->
             LibraryStore.createPlaylist(name, songIds)
             creating = false
             onDone("Playlist \"$name\" creada")
@@ -611,51 +632,158 @@ fun AddSongsSheet(playlistId: Long, onDismiss: () -> Unit, onDone: (String) -> U
     }
 }
 
-/** Diálogo para escribir un nombre (crear o renombrar playlist). */
+/** Crear playlist: el diálogo de nombre con ícono de playlist e ideas para elegir rápido. */
 @Composable
-fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var text by remember { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Nocturne.Surface,
-        title = { Text(title, color = Nocturne.TextPrimary) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.take(60) },
+fun NewPlaylistDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) = NameDialog(
+    title = "Nueva playlist",
+    initial = "",
+    onDismiss = onDismiss,
+    icon = Icons.AutoMirrored.Rounded.QueueMusic,
+    subtitle = "Dale un nombre a tu colección",
+    placeholder = "Mi playlist",
+    confirmLabel = "Crear",
+    suggestions = listOf("Para entrenar", "Relax", "De viaje", "Para estudiar", "Fiesta", "Noches"),
+    onConfirm = onCreate,
+)
+
+/** Diálogo para escribir un nombre (playlist, tu nombre…) con el estilo de Nocturne. */
+@Composable
+fun NameDialog(
+    title: String,
+    initial: String,
+    onDismiss: () -> Unit,
+    icon: ImageVector = Icons.Rounded.Edit,
+    subtitle: String? = null,
+    placeholder: String = "Nombre",
+    confirmLabel: String = "Guardar",
+    suggestions: List<String> = emptyList(),
+    maxLength: Int = 40,
+    onConfirm: (String) -> Unit,
+) {
+    // El cursor empieza al final del texto (al renombrar se puede seguir escribiendo).
+    var field by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    val text = field.text
+    val canSave = text.isNotBlank()
+    val focus = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    val border by animateColorAsState(if (focused) Nocturne.Purple else Color.Transparent, label = "bordeNombre")
+    fun confirm() { if (canSave) onConfirm(text.trim()) }
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier
+                .padding(horizontal = 24.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(Nocturne.Surface)
+                .padding(22.dp),
+        ) {
+            // ---------- Encabezado ----------
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Nocturne.Accent),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(icon, null, tint = Color(0xFF1A1440), modifier = Modifier.size(26.dp)) }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, color = Nocturne.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    if (subtitle != null) Text(subtitle, color = Nocturne.TextSecondary, fontSize = 13.sp, lineHeight = 17.sp)
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+
+            // ---------- Campo ----------
+            BasicTextField(
+                value = field,
+                onValueChange = { field = if (it.text.length <= maxLength) it else field },
                 singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = {
-                    if (text.isNotBlank()) onConfirm(
-                        text
-                    )
-                }),
-                placeholder = { Text("Nombre", color = Nocturne.TextMuted) },
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Nocturne.Purple,
-                    unfocusedBorderColor = Nocturne.SurfaceHigher,
-                    focusedTextColor = Nocturne.TextPrimary,
-                    unfocusedTextColor = Nocturne.TextPrimary,
-                    cursorColor = Nocturne.Cyan,
-                ),
+                textStyle = TextStyle(color = Nocturne.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Medium),
+                cursorBrush = SolidColor(Nocturne.Cyan),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { confirm() }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focus)
+                    .onFocusChanged { focused = it.isFocused },
+                decorationBox = { inner ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Nocturne.SurfaceHigh)
+                            .border(1.5.dp, border, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 16.dp, vertical = 15.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.weight(1f)) {
+                            if (text.isEmpty()) Text(placeholder, color = Nocturne.TextMuted, fontSize = 17.sp)
+                            inner()
+                        }
+                        if (text.isNotEmpty()) {
+                            Spacer(Modifier.width(8.dp))
+                            Icon(
+                                Icons.Rounded.Close, "Borrar", tint = Nocturne.TextMuted,
+                                modifier = Modifier.size(20.dp).clip(CircleShape).clickable { field = TextFieldValue("") },
+                            )
+                        }
+                    }
+                },
             )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) {
-                Text(
-                    "Guardar", color = if (text.isNotBlank()) Nocturne.Cyan else Nocturne.TextMuted
-                )
+            Text(
+                "${text.length}/$maxLength", color = Nocturne.TextMuted, fontSize = 12.sp,
+                modifier = Modifier.align(Alignment.End).padding(top = 6.dp, end = 4.dp),
+            )
+
+            // ---------- Ideas (solo al crear) ----------
+            if (suggestions.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    suggestions.forEach { idea ->
+                        val chosen = text == idea
+                        Text(
+                            idea, fontSize = 13.sp,
+                            color = if (chosen) Nocturne.TextPrimary else Nocturne.TextSecondary,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (chosen) Nocturne.PurpleDim else Nocturne.SurfaceHigh)
+                                .clickable { field = TextFieldValue(idea, TextRange(idea.length)) }
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                        )
+                    }
+                }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(
-                    "Cancelar", color = Nocturne.TextSecondary
-                )
+            Spacer(Modifier.height(22.dp))
+
+            // ---------- Botones ----------
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(CircleShape)
+                        .background(Nocturne.SurfaceHigh)
+                        .clickable(onClick = onDismiss)
+                        .padding(vertical = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text("Cancelar", color = Nocturne.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(CircleShape)
+                        .background(if (canSave) Nocturne.Accent else SolidColor(Nocturne.SurfaceHigher))
+                        .clickable(enabled = canSave) { confirm() }
+                        .padding(vertical = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        confirmLabel, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                        color = if (canSave) Color(0xFF1A1440) else Nocturne.TextMuted,
+                    )
+                }
             }
-        },
-    )
+        }
+    }
+    // Teclado abierto desde el principio.
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 @Composable

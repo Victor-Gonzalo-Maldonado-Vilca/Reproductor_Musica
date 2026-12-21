@@ -1,5 +1,6 @@
 package com.mimusica.app.ui
 
+import com.mimusica.app.ui.screens.NewPlaylistDialog
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Favorite
 import com.mimusica.app.ui.screens.StatsScreen
@@ -413,7 +414,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
     }
 
     if (creating) {
-        NameDialog("Nueva playlist", "", onDismiss = { creating = false }) { name ->
+        NewPlaylistDialog(onDismiss = { creating = false }) { name ->
             val p = LibraryStore.createPlaylist(name)
             creating = false
             actions.openCollection(Collection.UserPlaylist(p.id))
@@ -423,7 +424,9 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
         NameDialog(
             "Renombrar playlist",
             LibraryStore.playlist(id)?.name ?: "",
-            onDismiss = { renaming = null }) { name ->
+            onDismiss = { renaming = null },
+            subtitle = "Cambia el nombre de tu playlist",
+        ) { name ->
             LibraryStore.renamePlaylist(id, name)
             renaming = null
         }

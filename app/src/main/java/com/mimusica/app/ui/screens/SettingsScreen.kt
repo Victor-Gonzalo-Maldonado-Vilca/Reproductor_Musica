@@ -1,5 +1,6 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.Restore
@@ -276,7 +277,11 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
     }
 
     if (editingName) {
-        NameDialog("Tu nombre", LibraryStore.userName, onDismiss = { editingName = false }) {
+        NameDialog(
+            "Tu nombre", LibraryStore.userName, onDismiss = { editingName = false },
+            icon = Icons.Rounded.Person, subtitle = "Así te saludará Nocturne en Inicio",
+            placeholder = "¿Cómo te llamas?", maxLength = 30,
+        ) {
             LibraryStore.saveUserName(it)
             editingName = false
         }

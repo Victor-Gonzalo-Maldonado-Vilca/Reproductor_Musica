@@ -40,6 +40,10 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("5.5", "Nuevo diseño al nombrar", listOf(
+        "Crear o renombrar una playlist y cambiar tu nombre usan un diálogo con el estilo de Nocturne.",
+        "Ideas de nombre para tus playlists nuevas, con un toque.",
+    )),
     Release("5.4", "Copia de seguridad", listOf(
         "Guarda en un archivo tus favoritos, playlists, estadísticas, letras importadas y ajustes.",
         "Restáuralos al reinstalar la app o en otro teléfono: las canciones se reconocen por nombre, artista y duración.",
