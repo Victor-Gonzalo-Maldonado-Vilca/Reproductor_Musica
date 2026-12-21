@@ -11,3 +11,4 @@
 *.jks
 *.keystore
 .kotlin
+/supabase.properties
