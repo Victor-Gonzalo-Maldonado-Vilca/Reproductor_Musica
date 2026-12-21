@@ -1,5 +1,6 @@
 package com.mimusica.app.ui.screens
 
+import com.mimusica.app.ui.components.QualityBadge
 import androidx.compose.material.icons.rounded.Lyrics
 import com.mimusica.app.ui.components.LyricsView
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -162,7 +163,7 @@ fun NowPlayingScreen(actions: AppActions) {
                         )
                         if (song.isLossless) {
                             Spacer(Modifier.width(10.dp))
-                            TagBadge("HI-RES")
+                            QualityBadge(song)
                         }
                     }
                     Text(

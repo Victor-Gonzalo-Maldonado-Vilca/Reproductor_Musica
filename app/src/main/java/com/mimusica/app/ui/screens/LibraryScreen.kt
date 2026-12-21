@@ -1,5 +1,6 @@
 package com.mimusica.app.ui.screens
 
+import com.mimusica.app.ui.components.isKnownHiRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -412,7 +413,14 @@ private fun StorageCard(songs: List<Song>, onManage: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Música local", color = Nocturne.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(8.dp))
-                TagBadge(if (lossless > 0) "HI-RES" else songs.first().format, color = Nocturne.Cyan, background = Nocturne.CyanDim)
+                TagBadge(
+                    when {
+                        songs.any { it.isKnownHiRes() } -> "HI-RES"
+                        lossless > 0 -> "LOSSLESS"
+                        else -> songs.first().format
+                    },
+                    color = Nocturne.Cyan, background = Nocturne.CyanDim,
+                )
             }
             Text(
                 "${formatSize(songs.sumOf { it.sizeBytes })}  •  ${songs.size} canciones",

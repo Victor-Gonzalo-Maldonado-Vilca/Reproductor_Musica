@@ -1,5 +1,8 @@
 package com.mimusica.app.ui.screens
 
+import com.mimusica.app.data.QualityTier
+import com.mimusica.app.ui.components.rememberAudioQuality
+import com.mimusica.app.ui.components.isKnownHiRes
 import androidx.compose.foundation.layout.fillMaxSize
 import com.mimusica.app.ui.components.LyricsView
 import android.content.Intent
@@ -165,7 +168,11 @@ fun PlaylistDetailScreen(collection: Collection, actions: AppActions, contentPad
                         Box(Modifier.size(7.dp).clip(CircleShape).background(Nocturne.Cyan))
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            if (songs.any { it.isLossless }) "HI-RES AUDIO" else "${songs.size} CANCIONES",
+                            when {
+                                songs.any { it.isKnownHiRes() } -> "HI-RES AUDIO"
+                                songs.any { it.isLossless } -> "LOSSLESS AUDIO"
+                                else -> "${songs.size} CANCIONES"
+                            },
                             color = Nocturne.Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
                         )
                     }
@@ -380,11 +387,12 @@ private fun LyricsPanel(song: Song?) {
     }
 }
 
-/** Tarjeta "Master Quality Audio" con los datos reales del archivo que suena. */
+/** Tarjeta de calidad con los datos reales del archivo que suena (formato, bits, frecuencia). */
 @Composable
 private fun QualityCard(song: Song?) {
     if (song == null) return
     val kbps = if (song.durationMs > 0) song.sizeBytes * 8 / song.durationMs else 0
+    val quality = rememberAudioQuality(song)
     Row(
         Modifier
             .fillMaxWidth()
@@ -398,11 +406,15 @@ private fun QualityCard(song: Song?) {
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                if (song.isLossless) "Master Quality Audio" else "Calidad de audio",
+                when (quality?.tier) {
+                    QualityTier.HiRes -> "Hi-Res Audio"
+                    QualityTier.Lossless -> "Calidad sin pérdida"
+                    else -> "Calidad de audio"
+                },
                 color = Nocturne.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
             )
             Text(
-                "${song.format}  •  ~$kbps kbps",
+                listOfNotNull(song.format, quality?.detail, "~$kbps kbps").joinToString("  •  "),
                 color = Nocturne.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

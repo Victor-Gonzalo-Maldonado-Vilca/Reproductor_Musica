@@ -291,7 +291,7 @@ fun SongRow(
                 )
                 if (isCurrent && song.isLossless) {
                     Spacer(Modifier.width(8.dp))
-                    TagBadge("HI-RES")
+                    QualityBadge(song)
                 }
             }
             Spacer(Modifier.height(2.dp))
