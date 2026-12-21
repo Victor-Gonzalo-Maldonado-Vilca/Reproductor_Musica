@@ -4,6 +4,7 @@ import com.mimusica.app.ui.theme.ThemeMode
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONArray
@@ -69,6 +70,23 @@ object LibraryStore {
     var playbackSpeed by mutableStateOf(1f)
         private set
 
+    // ---------- Sonido (ver SoundSheet y playback/SoundEngine) ----------
+    var eqEnabled by mutableStateOf(false)
+        private set
+    var eqPreset by mutableStateOf(EqPreset.Flat)
+        private set
+    /** Curva del preset Personalizado, en dB por banda (ver EQ_BANDS_HZ). */
+    var eqCustom by mutableStateOf(List(EQ_BANDS_HZ.size) { 0f })
+        private set
+    /** Segundos que una canción se funde con la siguiente; 0 = sin crossfade. */
+    var crossfadeSec by mutableIntStateOf(0)
+        private set
+    var normalizeVolume by mutableStateOf(false)
+        private set
+
+    /** La curva que suena ahora (la del preset o la personalizada). */
+    val eqGains: List<Float> get() = eqPreset.gains ?: eqCustom
+
     /** Lo último que se buscó, de lo más nuevo a lo más viejo (máximo [MAX_SEARCHES]). */
     var recentSearches by mutableStateOf<List<String>>(emptyList())
         private set
@@ -106,6 +124,12 @@ object LibraryStore {
         }.toMap()
         themeMode = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme_mode", null) } ?: ThemeMode.System
         playbackSpeed = prefs.getFloat("playback_speed", 1f)
+        eqEnabled = prefs.getBoolean("eq_enabled", false)
+        eqPreset = EqPreset.entries.firstOrNull { it.name == prefs.getString("eq_preset", null) } ?: EqPreset.Flat
+        eqCustom = prefs.getString("eq_custom", null)?.split(",")?.mapNotNull { it.toFloatOrNull() }
+            ?.takeIf { it.size == EQ_BANDS_HZ.size } ?: List(EQ_BANDS_HZ.size) { 0f }
+        crossfadeSec = prefs.getInt("crossfade_sec", 0).coerceIn(0, CROSSFADE_MAX_SEC)
+        normalizeVolume = prefs.getBoolean("normalize", false)
         recentSearches = runCatching {
             val arr = JSONArray(prefs.getString("recent_searches", "[]"))
             (0 until arr.length()).map { arr.getString(it) }
@@ -272,6 +296,34 @@ object LibraryStore {
     fun saveSpeed(value: Float) {
         playbackSpeed = value
         prefs.edit().putFloat("playback_speed", value).apply()
+    }
+
+    fun changeEqEnabled(value: Boolean) {
+        eqEnabled = value
+        prefs.edit().putBoolean("eq_enabled", value).apply()
+    }
+
+    fun changeEqPreset(preset: EqPreset) {
+        eqPreset = preset
+        prefs.edit().putString("eq_preset", preset.name).apply()
+    }
+
+    /** Mover una banda pasa a Personalizado, partiendo de la curva que sonaba. */
+    fun changeEqBand(band: Int, db: Float) {
+        val gains = eqGains.toMutableList().also { it[band] = db.coerceIn(-EQ_MAX_DB, EQ_MAX_DB) }
+        eqCustom = gains
+        prefs.edit().putString("eq_custom", gains.joinToString(",")).apply()
+        if (eqPreset != EqPreset.Custom) changeEqPreset(EqPreset.Custom)
+    }
+
+    fun changeCrossfade(seconds: Int) {
+        crossfadeSec = seconds.coerceIn(0, CROSSFADE_MAX_SEC)
+        prefs.edit().putInt("crossfade_sec", crossfadeSec).apply()
+    }
+
+    fun changeNormalize(value: Boolean) {
+        normalizeVolume = value
+        prefs.edit().putBoolean("normalize", value).apply()
     }
 
     fun setArtworkShape(base: ArtworkBase) {

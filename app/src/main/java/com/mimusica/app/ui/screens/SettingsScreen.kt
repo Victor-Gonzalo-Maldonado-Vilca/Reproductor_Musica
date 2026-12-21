@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Contrast
 import com.mimusica.app.ui.theme.ThemeMode
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -81,6 +82,7 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
     val songs = MusicRepository.songs
     var showArtwork by remember { mutableStateOf(false) }
     var showChangelog by remember { mutableStateOf(false) }
+    var showSound by remember { mutableStateOf(false) }
 
     // ---------- Copia de seguridad ----------
     val context = LocalContext.current
@@ -134,6 +136,7 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
     }
     if (showChangelog) ChangelogSheet(onDismiss = { showChangelog = false })
     if (showArtwork) ArtworkStyleSheet(onDismiss = { showArtwork = false })
+    if (showSound) SoundSheet(onDismiss = { showSound = false })
 
     LazyColumn(contentPadding = contentPadding) {
         item {
@@ -189,6 +192,10 @@ fun SettingsScreen(actions: AppActions, contentPadding: PaddingValues, onRescan:
         }
 
         item { Group("REPRODUCCIÓN") }
+        item {
+            // Ecualizador, crossfade y normalizar viven en su propia hoja.
+            SettingRow(Icons.Rounded.Equalizer, "Sonido", soundSummary(), onClick = { showSound = true })
+        }
         item {
             SettingRow(
                 Icons.Rounded.GraphicEq, "Transición suave",

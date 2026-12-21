@@ -109,6 +109,7 @@ object Backup {
     /** Ajustes sencillos que se copian tal cual. */
     private val SETTING_KEYS = listOf(
         "skip_short", "smooth_fade", "theme_mode", "playback_speed", "artwork_base", "user_name", "recent_searches",
+        "eq_enabled", "eq_preset", "eq_custom", "crossfade_sec", "normalize",
     )
 
     private fun Any.toJson(): Any = when (this) {
@@ -188,7 +189,11 @@ object Backup {
                     when (val v = settings.get(k)) {
                         is Boolean -> e.putBoolean(k, v)
                         is JSONArray -> if (k == "artwork_effects") e.putStringSet(k, v.strings().toSet()) else e.putString(k, v.toString())
-                        is Number -> if (k == "playback_speed") e.putFloat(k, v.toFloat()) else e.putLong(k, v.toLong())
+                        is Number -> when (k) {
+                            "playback_speed" -> e.putFloat(k, v.toFloat())
+                            "crossfade_sec" -> e.putInt(k, v.toInt())
+                            else -> e.putLong(k, v.toLong())
+                        }
                         else -> e.putString(k, v.toString())
                     }
                 }

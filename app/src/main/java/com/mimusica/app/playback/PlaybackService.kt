@@ -2,6 +2,7 @@ package com.mimusica.app.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Bundle
 import androidx.compose.runtime.snapshotFlow
 import androidx.annotation.OptIn
@@ -41,6 +42,8 @@ class PlaybackService : MediaLibraryService() {
 
     private var session: MediaLibrarySession? = null
     private var artLoader: AudioArtBitmapLoader? = null
+    private var sound: SoundEngine? = null
+    private var crossfader: Crossfader? = null
     private val scope = MainScope()
 
     @OptIn(UnstableApi::class)
@@ -50,17 +53,32 @@ class PlaybackService : MediaLibraryService() {
         LibraryStore.init(this)
         // Notificación con el color de la app (Android 12 o anterior).
         setMediaNotificationProvider(NocturneNotificationProvider(this))
+        val attributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .build()
         val player = ExoPlayer.Builder(this)
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                    .build(),
-                /* handleAudioFocus = */ true,
-            )
+            .setAudioAttributes(attributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true) // pausa al desconectar audífonos
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+
+        // Sesión de audio propia y fija: el ecualizador se engancha a ella, y el crossfade la comparte.
+        val audioSession = getSystemService(AudioManager::class.java).generateAudioSessionId()
+        player.setAudioSessionId(audioSession)
+        val engine = SoundEngine(audioSession).also { sound = it }
+        scope.launch {
+            snapshotFlow { Triple(LibraryStore.eqEnabled, LibraryStore.eqGains, LibraryStore.normalizeVolume) }
+                .collect { (on, gains, normalize) -> engine.apply(on, gains, normalize) }
+        }
+        crossfader = Crossfader(
+            context = this,
+            player = player,
+            audioAttributes = attributes,
+            fadeMs = { LibraryStore.crossfadeSec * 1000L },
+            // "Parar al terminar la canción" necesita que la canción termine de verdad.
+            allowed = { !PlayerController.sleepAtEndOfSong },
+        ).also { it.start() }
 
         val openApp = PendingIntent.getActivity(
             this, 0,
@@ -255,6 +273,8 @@ class PlaybackService : MediaLibraryService() {
         saveSession()
         NocturneWidget.stopped(this)
         scope.cancel()
+        crossfader?.release()
+        sound?.release()
         artLoader?.release()
         session?.run {
             player.release()
