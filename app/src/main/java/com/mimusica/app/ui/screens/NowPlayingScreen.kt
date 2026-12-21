@@ -1,5 +1,17 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.zIndex
+import com.mimusica.app.data.Song
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -269,32 +281,127 @@ fun NowPlayingScreen(actions: AppActions) {
         // La cola se abre en la canción que está sonando, no al principio.
         val start = PlayerController.queue.indexOfFirst { it.songId == PlayerController.currentSongId }
         val listState = rememberLazyListState(initialFirstVisibleItemIndex = if (start >= 0) start else 0)
+        val queue = PlayerController.queue
+        // En aleatorio la lista se ve en el orden aleatorio, que no es el orden real de la cola:
+        // mover ahí movería otra cosa de lo que se ve, así que solo se permite quitar.
+        val canReorder = !PlayerController.shuffle
         ModalBottomSheet(onDismissRequest = { showQueue = false }, containerColor = Nocturne.Surface) {
-            Text(
-                "A continuación", color = Nocturne.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
+            Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+                Text("A continuación", color = Nocturne.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (canReorder) "${queue.size} canciones  •  Arrastra ≡ para ordenar, desliza para quitar"
+                    else "${queue.size} canciones  •  Desliza para quitar (sin aleatorio puedes reordenar)",
+                    color = Nocturne.TextMuted, fontSize = 13.sp,
+                )
+            }
             LazyColumn(Modifier.heightIn(max = 520.dp).navigationBarsPadding(), state = listState) {
-                itemsIndexed(PlayerController.queue) { index, item ->
+                itemsIndexed(queue, key = { _, item -> "${item.index}-${item.songId}" }) { position, item ->
                     val s = MusicRepository.song(item.songId) ?: return@itemsIndexed
-                    val current = item.songId == PlayerController.currentSongId
-                    Row(
-                        Modifier.fillMaxWidth().clickable { PlayerController.skipTo(item.index) }.padding(horizontal = 24.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Artwork(s, 44.dp, corner = 8.dp)
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(s.title, color = if (current) Nocturne.Lavender else Nocturne.TextPrimary, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(s.artist, color = Nocturne.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
+                    QueueRow(
+                        song = s,
+                        current = item.songId == PlayerController.currentSongId,
+                        canReorder = canReorder,
+                        onClick = { PlayerController.skipTo(item.index) },
+                        onRemove = {
+                            PlayerController.removeFromQueue(item.index)
+                            actions.notify("Quitada de la cola", Icons.AutoMirrored.Rounded.QueueMusic)
+                        },
+                        onMove = { steps ->
+                            // Sin aleatorio, la posición en pantalla coincide con la posición real.
+                            val target = (position + steps).coerceIn(0, queue.lastIndex)
+                            PlayerController.moveInQueue(item.index, queue[target].index)
+                        },
+                    )
                 }
                 item { Spacer(Modifier.height(12.dp)) }
             }
         }
     }
 }
+
+/**
+ * Fila de la cola. Se arrastra desde el asa ≡: la fila sigue al dedo y al soltar se mueve las
+ * posiciones recorridas (un solo cambio, así la lista no salta mientras arrastras). Deslizar a
+ * los lados la quita; la que está sonando no se puede quitar.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QueueRow(
+    song: Song,
+    current: Boolean,
+    canReorder: Boolean,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+    onMove: (steps: Int) -> Unit,
+) {
+    val rowHeightPx = with(LocalDensity.current) { QUEUE_ROW_HEIGHT.toPx() }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    // El gesto se crea una vez; así siempre llama a la versión más nueva (la cola pudo cambiar).
+    val move by rememberUpdatedState(onMove)
+    val dismiss = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value != SwipeToDismissBoxValue.Settled) onRemove()
+            value != SwipeToDismissBoxValue.Settled
+        },
+    )
+    SwipeToDismissBox(
+        state = dismiss,
+        gesturesEnabled = !current,
+        backgroundContent = {
+            // Fondo rojo con papelera que aparece al deslizar.
+            Row(
+                Modifier.fillMaxSize().background(Color(0xFF5A1E2A)).padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (dismiss.dismissDirection == SwipeToDismissBoxValue.EndToStart) Arrangement.End else Arrangement.Start,
+            ) {
+                Icon(Icons.Rounded.Delete, "Quitar", tint = Color(0xFFFF8A9A))
+            }
+        },
+        modifier = Modifier
+            .zIndex(if (dragOffset != 0f) 1f else 0f)
+            .graphicsLayer { translationY = dragOffset },
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(QUEUE_ROW_HEIGHT)
+                .background(if (dragOffset != 0f) Nocturne.SurfaceHigh else Nocturne.Surface)
+                .clickable(onClick = onClick)
+                .padding(start = 24.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Artwork(song, 44.dp, corner = 8.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(song.title, color = if (current) Nocturne.Lavender else Nocturne.TextPrimary, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song.artist, color = Nocturne.TextSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (canReorder) {
+                Icon(
+                    Icons.Rounded.DragHandle, "Arrastrar para ordenar", tint = Nocturne.TextSecondary,
+                    modifier = Modifier
+                        .padding(12.dp)
+                        .size(24.dp)
+                        .pointerInput(Unit) {
+                            detectVerticalDragGestures(
+                                onDragEnd = {
+                                    val steps = (dragOffset / rowHeightPx).roundToInt()
+                                    dragOffset = 0f
+                                    if (steps != 0) move(steps)
+                                },
+                                onDragCancel = { dragOffset = 0f },
+                            ) { change, dy ->
+                                change.consume()
+                                dragOffset += dy
+                            }
+                        },
+                )
+            }
+        }
+    }
+}
+
+private val QUEUE_ROW_HEIGHT = 64.dp
 
 /** Texto del botón del temporizador: "Dormir", la cuenta atrás o "Fin canción". */
 @Composable

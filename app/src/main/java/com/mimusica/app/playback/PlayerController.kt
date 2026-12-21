@@ -266,6 +266,19 @@ object PlayerController {
         }
     }
 
+    /** Mueve una canción de la cola de la posición [from] a [to] (índices de la lista real). */
+    fun moveInQueue(from: Int, to: Int) {
+        val c = controller ?: return
+        if (from == to || from !in 0 until c.mediaItemCount || to !in 0 until c.mediaItemCount) return
+        c.moveMediaItem(from, to)
+    }
+
+    /** Quita de la cola la canción en esa posición de la lista real. */
+    fun removeFromQueue(index: Int) {
+        val c = controller ?: return
+        if (index in 0 until c.mediaItemCount) c.removeMediaItem(index)
+    }
+
     fun togglePlay() {
         val c = controller ?: return
         if (c.isPlaying) c.pause() else {

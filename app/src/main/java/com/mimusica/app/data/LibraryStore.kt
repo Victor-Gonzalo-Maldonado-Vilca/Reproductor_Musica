@@ -44,6 +44,10 @@ object LibraryStore {
     var playbackSpeed by mutableStateOf(1f)
         private set
 
+    /** Lo último que se buscó, de lo más nuevo a lo más viejo (máximo [MAX_SEARCHES]). */
+    var recentSearches by mutableStateOf<List<String>>(emptyList())
+        private set
+
     fun init(context: Context) {
         if (::prefs.isInitialized) return
         prefs = context.getSharedPreferences("nocturne", Context.MODE_PRIVATE)
@@ -53,6 +57,10 @@ object LibraryStore {
         pinned = prefs.getStringSet("pinned", emptySet())!!.toSet()
         skipShortTracks = prefs.getBoolean("skip_short", true)
         playbackSpeed = prefs.getFloat("playback_speed", 1f)
+        recentSearches = runCatching {
+            val arr = JSONArray(prefs.getString("recent_searches", "[]"))
+            (0 until arr.length()).map { arr.getString(it) }
+        }.getOrDefault(emptyList())
         userName = prefs.getString("user_name", "") ?: ""
         artworkBase = ArtworkBase.entries.firstOrNull { it.name == prefs.getString("artwork_base", null) }
             ?: ArtworkBase.Cover
@@ -101,6 +109,31 @@ object LibraryStore {
 
     /** Ids de todas las canciones escuchadas, de la más a la menos reproducida. */
     fun mostPlayed(): List<Long> = playCounts.entries.sortedByDescending { it.value }.map { it.key }
+
+    // ---------- Búsquedas recientes ----------
+    private const val MAX_SEARCHES = 10
+
+    /** Guarda una búsqueda arriba de la lista. Si ya estaba (sin importar mayúsculas), solo sube. */
+    fun addSearch(text: String) {
+        val t = text.trim()
+        if (t.length < 2) return // una sola letra no sirve para volver a buscar
+        recentSearches = (listOf(t) + recentSearches.filterNot { it.equals(t, ignoreCase = true) }).take(MAX_SEARCHES)
+        saveSearches()
+    }
+
+    fun removeSearch(text: String) {
+        recentSearches = recentSearches - text
+        saveSearches()
+    }
+
+    fun clearSearches() {
+        recentSearches = emptyList()
+        saveSearches()
+    }
+
+    private fun saveSearches() {
+        prefs.edit().putString("recent_searches", JSONArray(recentSearches).toString()).apply()
+    }
 
     // ---------- Novedades ----------
     fun markAllSeen(ids: Iterable<Long>) {
