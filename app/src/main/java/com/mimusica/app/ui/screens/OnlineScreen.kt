@@ -42,6 +42,10 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.shadow
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -68,6 +72,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mimusica.app.data.Collection
+import com.mimusica.app.data.DriveAccount
+import com.mimusica.app.data.DriveAdmin
 import com.mimusica.app.data.LibraryStore
 import com.mimusica.app.data.OnlineMusic
 import com.mimusica.app.data.OnlineState
@@ -198,6 +204,11 @@ fun OnlineScreen(actions: AppActions, contentPadding: PaddingValues) {
             }
             is OnlineState.Error -> item { ErrorBanner(state.message) { scope.launch { OnlineMusic.refresh() } } }
             else -> Unit
+        }
+
+        // ---------- Solo administrador: agregar canciones ----------
+        if (DriveAccount.adminMode) {
+            item { AddSongsButton(actions) }
         }
 
         if (all.isEmpty()) {
@@ -580,5 +591,45 @@ private fun syncLabel(at: Long): String {
         min < 60 -> "hace $min min"
         min < 24 * 60 -> "hace ${min / 60} h"
         else -> "hace ${min / (24 * 60)} días"
+    }
+}
+
+/** Botón del administrador: elige canciones del teléfono y las sube a la carpeta de Drive. */
+@Composable
+private fun AddSongsButton(actions: AppActions) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris ->
+        if (uris.isNotEmpty()) scope.launch {
+            actions.notify(if (uris.size == 1) "Subiendo a tu Drive…" else "Subiendo ${uris.size} canciones a tu Drive…", Icons.Rounded.CloudUpload)
+            val (ok, error) = DriveAdmin.addSongs(context, uris)
+            when {
+                error == null -> actions.notify(if (ok == 1) "Canción agregada a tu Drive" else "$ok canciones agregadas a tu Drive", Icons.Rounded.CloudDone)
+                ok > 0 -> actions.notify("Se subieron $ok. Falló una: $error", Icons.Rounded.CloudOff)
+                else -> actions.notify("No se subió: $error", Icons.Rounded.CloudOff)
+            }
+        }
+    }
+    val busy = DriveAdmin.uploading
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .shadow(14.dp, RoundedCornerShape(16.dp), ambientColor = Nocturne.Purple, spotColor = Nocturne.Cyan)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Nocturne.Accent)
+            .clickable(enabled = !busy) { pick.launch(arrayOf("audio/*")) }
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(if (busy) Icons.Rounded.CloudUpload else Icons.Rounded.Add, null, tint = Color(0xFF1A1440), modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            if (busy) "Subiendo ${DriveAdmin.uploadDone + 1} de ${DriveAdmin.uploadTotal}…" else "Agregar canciones a tu Drive",
+            color = Color(0xFF1A1440), fontSize = 16.sp, fontWeight = FontWeight.Bold,
+        )
     }
 }

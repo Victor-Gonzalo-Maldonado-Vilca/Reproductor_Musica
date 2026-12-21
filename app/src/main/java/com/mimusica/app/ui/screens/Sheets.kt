@@ -203,8 +203,12 @@ fun SongOptionsSheet(
                 }
                 SheetRow(Icons.Rounded.Album, "Ir al álbum") { onOpen(Collection.OnlineAlbum(song.album)); onDismiss() }
                 SheetRow(Icons.Rounded.Person, "Ir al artista") { onOpen(Collection.OnlineArtist(song.artist)); onDismiss() }
-                // Se guarda en la app (Drive no se toca): sirve para completar las "Pendientes".
+                // Sin modo administrador se guarda en la app; con él, dentro del archivo de Drive.
                 SheetRow(Icons.Rounded.Edit, if (song.isPending) "Completar información" else "Editar información") { onEdit() }
+                // Solo el administrador: la manda a la papelera de tu Drive.
+                if (com.mimusica.app.data.DriveAccount.adminMode) {
+                    SheetRow(Icons.Rounded.DeleteOutline, "Eliminar de tu Drive", tint = Nocturne.Danger) { onDelete() }
+                }
             } else if (song.isWhatsApp) {
                 // Los audios de WhatsApp no tienen álbum ni artista reales: llevamos a su sección.
                 SheetRow(Icons.Rounded.Share, "Ir a Audios de WhatsApp") { onOpen(Collection.WhatsApp); onDismiss() }

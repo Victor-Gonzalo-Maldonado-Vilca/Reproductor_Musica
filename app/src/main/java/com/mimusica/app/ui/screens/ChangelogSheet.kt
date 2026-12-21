@@ -40,11 +40,17 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
-    Release("12.1", "Administrar tu nube: renombrar", listOf(
-        "Con el modo administrador activo: Ajustes → Administrar la nube.",
-        "Renombra los archivos de tu Drive como \"Artista - Título\", con vista previa de cada cambio y confirmación.",
-        "Se puede deshacer el último renombrado. Los archivos conservan su identidad: no se pierden estadísticas ni Me gusta.",
-        "Si algo falla a mitad, se detiene y te dice el motivo; lo ya renombrado se puede deshacer.",
+    Release("12.2", "Sube música a tu nube", listOf(
+        "El administrador puede subir canciones: en Online, botón \"Agregar canciones a tu Drive\" (elige varias del teléfono).",
+        "Se nombran \"Artista - Título\" si el archivo trae esas etiquetas, y no pisan a otra con el mismo nombre.",
+        "Las portadas doradas del Top 20 brillan más: oro más vivo y sin oscurecer.",
+    )),
+    Release("12.1", "Edita tu nube desde la app", listOf(
+        "Con el modo administrador, ⋮ → Editar información en una canción online guarda título, artista, álbum y portada DENTRO del archivo de tu Drive.",
+        "El archivo también se renombra como \"Artista - Título\". Conserva su identidad: no se pierden estadísticas ni Me gusta.",
+        "Si algo falla, no se cambia nada en Drive y la app te dice el motivo. Drive guarda las versiones anteriores un tiempo.",
+        "El administrador también puede eliminar: ⋮ → Eliminar de tu Drive la manda a la papelera de Drive (se recupera 30 días), con confirmación.",
+        "Sin modo administrador, editar sigue guardándose solo dentro de Nocturne.",
     )),
     Release("12.0", "Cuentas: oyente y administrador", listOf(
         "Nuevo Ajustes → Cuenta, justo debajo de tu perfil: inicia sesión con tu cuenta de Google. No hace falta para escuchar.",

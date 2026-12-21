@@ -2,49 +2,32 @@ package com.mimusica.app.data
 
 import android.content.Context
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Un archivo de Drive que se va a renombrar. */
-class RenameItem(val id: String, val oldName: String, val newName: String)
-
 /**
- * Acciones de administrador sobre la carpeta de Drive. Todas usan la cuenta de Google con modo
- * administrador activo ([DriveAccount]); Drive rechaza lo que esa cuenta no pueda hacer.
+ * Edición de canciones directamente en tu Drive (solo con el modo administrador de [DriveAccount]).
  *
- * Renombrar: pone cada archivo como "Artista - Título.ext" según lo que Nocturne muestra (lista de
- * correcciones y tus ediciones). Drive conserva el mismo id, así que no se pierden estadísticas ni Me gusta.
+ * Guardar una canción hace esto: baja el archivo, le escribe título, artista, álbum y portada DENTRO,
+ * lo sube de vuelta al mismo archivo de Drive (mismo id: no se pierden estadísticas ni Me gusta) y lo
+ * renombra como "Artista - Título". Drive guarda las versiones anteriores un tiempo, así que un error
+ * se puede recuperar desde Drive (clic derecho → Administrar versiones).
  */
 object DriveAdmin {
-    var running by mutableStateOf(false)
+    var saving by mutableStateOf(false)
         private set
-    var done by mutableIntStateOf(0)
+    /** Mientras se suben canciones: cuántas van y cuántas son (0 de 0 = nada en curso). */
+    var uploadDone by mutableStateOf(0)
         private set
-    var total by mutableIntStateOf(0)
+    var uploadTotal by mutableStateOf(0)
         private set
-    var message by mutableStateOf("")
-
-    /** Cuántos cambios se pueden deshacer (de la última tanda). */
-    var undoCount by mutableIntStateOf(0)
-        private set
-
-    private lateinit var undoFile: File
-
-    fun init(context: Context) {
-        if (::undoFile.isInitialized) return
-        undoFile = File(context.filesDir, "drive_rename_undo.json")
-        undoCount = readUndo().size
-    }
-
-    // ---------------- Vista previa ----------------
+    val uploading get() = uploadTotal > 0
 
     // Mismas reglas que tools/renombrar_drive.py, para que los nombres sigan el mismo estilo.
     private val BAD = mapOf("<" to "", ">" to "", ":" to " -", "\"" to "", "/" to "-", "\\" to "-", "|" to "-", "?" to "", "*" to "-")
@@ -59,95 +42,204 @@ object DriveAdmin {
     private fun Song.driveName() = path.substringAfterLast('/')
     private fun Song.driveFolder() = path.removePrefix(OnlineMusic.ONLINE_PREFIX + driveId + "/").substringBeforeLast('/', "")
 
-    /** Qué archivos cambiarían de nombre. No toca nada. */
-    fun plan(): List<RenameItem> {
-        val songs = OnlineMusic.songs
-        // Nombres que ya existen en cada carpeta (sin distinguir mayúsculas, como Drive para escritorio).
-        val taken = songs.map { it.driveFolder() to it.driveName().lowercase() }.toMutableSet()
-        val out = mutableListOf<RenameItem>()
-        for (song in songs) {
-            val old = song.driveName()
-            val ext = old.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
-            val base = clean(if (song.artist == UNKNOWN_ARTIST) song.title else "${song.artist} - ${song.title}")
-            if (base.isEmpty()) continue
-            var wanted = base + ext
-            if (wanted == old) continue
-            val folder = song.driveFolder()
-            taken.remove(folder to old.lowercase())
-            var n = 2
-            while ((folder to wanted.lowercase()) in taken) { wanted = "$base ($n)$ext"; n++ }
-            taken.add(folder to wanted.lowercase())
-            if (wanted != old) out += RenameItem(song.driveId, old, wanted)
-        }
-        return out
+    /** Nombre nuevo del archivo: "Artista - Título.ext" (o "Título.ext" sin artista), sin pisar a otro de la carpeta. */
+    private fun newName(song: Song, tags: SongTags): String {
+        val old = song.driveName()
+        val ext = old.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
+        val artist = tags.artist.trim()
+        val base = clean(if (artist.isEmpty()) tags.title else "$artist - ${tags.title}").ifEmpty { return old }
+        val folder = song.driveFolder()
+        val others = OnlineMusic.songs.filter { it.driveId != song.driveId && it.driveFolder() == folder }.map { it.driveName().lowercase() }.toSet()
+        var wanted = base + ext
+        var n = 2
+        while (wanted.lowercase() in others) { wanted = "$base ($n)$ext"; n++ }
+        return wanted
     }
 
-    // ---------------- Aplicar y deshacer ----------------
-
-    suspend fun applyRenames(context: Context, items: List<RenameItem>) {
-        if (running || items.isEmpty()) return
-        run(context, items.map { Triple(it.id, it.oldName, it.newName) }, "renombrados", saveUndo = true)
-    }
-
-    suspend fun undoLast(context: Context) {
-        if (running) return
-        val log = readUndo()
-        if (log.isEmpty()) return
-        run(context, log.reversed().map { Triple(it.first, it.third, it.second) }, "devueltos a su nombre anterior", saveUndo = false)
-    }
-
-    /** [steps]: id, nombre actual, nombre nuevo. */
-    private suspend fun run(context: Context, steps: List<Triple<String, String, String>>, verb: String, saveUndo: Boolean) {
-        val token = DriveAccount.adminToken(context)
-        if (token == null) {
-            message = "Hace falta activar de nuevo el modo administrador (Ajustes → Cuenta)."
-            return
-        }
-        running = true; done = 0; total = steps.size; message = ""
-        val ok = mutableListOf<Triple<String, String, String>>()
-        var error: String? = null
-        for (step in steps) {
-            val err = withContext(Dispatchers.IO) { rename(token, step.first, step.third) }
-            if (err != null) { error = err; break }
-            ok += step
-            done++
-        }
-        if (saveUndo) writeUndo(ok) else if (error == null) writeUndo(emptyList())
-        running = false
-        message = "${ok.size} $verb." + (error?.let { " Se detuvo: $it" } ?: "")
-        runCatching { OnlineMusic.refresh() }
-    }
-
-    /** Devuelve null si salió bien, o el motivo del error. */
-    private fun rename(token: String, id: String, newName: String): String? = runCatching {
-        // PATCH con POST + cabecera: HttpURLConnection no sabe hacer PATCH.
-        val c = URL("https://www.googleapis.com/drive/v3/files/$id?supportsAllDrives=true").openConnection() as HttpURLConnection
+    /** Devuelve null si salió bien, o el motivo del error. Si falla, el archivo de Drive queda como estaba. */
+    suspend fun saveSong(context: Context, song: Song, tags: SongTags, cover: SongCover?): String? {
+        if (saving) return "Ya hay un guardado en curso"
+        val token = DriveAccount.adminToken(context) ?: return "Hace falta activar de nuevo el modo administrador (Ajustes → Cuenta)."
+        saving = true
+        val dir = File(context.cacheDir, "admin_edit").apply { mkdirs() }
+        var file: File? = null
         try {
-            c.requestMethod = "POST"
-            c.setRequestProperty("X-HTTP-Method-Override", "PATCH")
-            c.setRequestProperty("Authorization", "Bearer $token")
-            c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            c.doOutput = true
-            c.outputStream.use { it.write(JSONObject().put("name", newName).toString().toByteArray()) }
-            if (c.responseCode in 200..299) null
-            else {
-                val body = c.errorStream?.bufferedReader()?.readText().orEmpty()
-                runCatching { JSONObject(body).getJSONObject("error").getString("message") }.getOrDefault("Drive respondió ${c.responseCode}")
+            return withContext(Dispatchers.IO) {
+                // 1. Bajar el archivo completo.
+                val raw = File(dir, "${song.driveId}.part")
+                download(token, song.driveId, raw)?.let { return@withContext it }
+                // 2. Ponerle un nombre con la extensión real (hay ".mp3" que en verdad son M4A) y escribir las etiquetas.
+                val ext = if (isM4a(raw)) "m4a" else song.driveName().substringAfterLast('.', "mp3").lowercase()
+                file = File(dir, "${song.driveId}.$ext").also { raw.renameTo(it) }
+                val tagged = SongFiles.tagLocalFile(
+                    file!!, tags.title.trim(), tags.artist.trim(), tags.album.trim(), cover?.jpeg,
+                )
+                if (tagged.isFailure) return@withContext "No se pudieron escribir las etiquetas en este formato (no se cambió nada en Drive)."
+                // 3. Subirlo al mismo archivo de Drive, con el nombre nuevo.
+                upload(token, song, file!!, newName(song, tags))?.let { return@withContext it }
+                // 4. Lo escuchado antes está en la caché con el contenido viejo: se olvida.
+                runCatching { OnlineStorage.cache(context).removeResource(song.driveId) }
+                null
             }
+        } catch (e: Exception) {
+            return e.message ?: "Sin conexión"
+        } finally {
+            saving = false
+            dir.listFiles()?.forEach { it.delete() }
+        }
+    }
+
+    /**
+     * Sube canciones del teléfono a la carpeta de Drive. El nombre queda como "Artista - Título" si el archivo
+     * trae esas etiquetas; si no, con su nombre de siempre. Devuelve cuántas se subieron y el primer error, si hubo.
+     */
+    suspend fun addSongs(context: Context, uris: List<android.net.Uri>): Pair<Int, String?> {
+        if (uploading || uris.isEmpty()) return 0 to null
+        val token = DriveAccount.adminToken(context)
+            ?: return 0 to "Hace falta activar de nuevo el modo administrador (Ajustes → Cuenta)."
+        val folder = OnlineMusic.folderId ?: return 0 to "No hay carpeta de música conectada."
+        uploadDone = 0; uploadTotal = uris.size
+        var ok = 0
+        var firstError: String? = null
+        try {
+            // Nombres ya usados en la carpeta principal, para no repetir ninguno.
+            val taken = OnlineMusic.songs.filter { it.driveFolder().isEmpty() }.map { it.driveName().lowercase() }.toMutableSet()
+            for (uri in uris) {
+                val err = withContext(Dispatchers.IO) {
+                    runCatching { uploadNew(context, token, folder, uri, taken) }.getOrElse { it.message ?: "Sin conexión" }
+                }
+                if (err == null) ok++ else if (firstError == null) firstError = err
+                uploadDone++
+            }
+        } finally {
+            uploadTotal = 0; uploadDone = 0
+        }
+        if (ok > 0) runCatching { OnlineMusic.refresh() }
+        return ok to firstError
+    }
+
+    private fun uploadNew(context: Context, token: String, folder: String, uri: android.net.Uri, taken: MutableSet<String>): String? {
+        val resolver = context.contentResolver
+        var display = "cancion.mp3"
+        var size = -1L
+        resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                c.getString(0)?.let { display = it }
+                size = c.getLong(1)
+            }
+        }
+        if (size <= 0) return "No se pudo leer \"$display\""
+        val ext = display.substringAfterLast('.', "mp3").lowercase().let { ".$it" }
+        // Si trae título y artista, el nombre sigue el estilo "Artista - Título".
+        val (title, artist) = runCatching {
+            val r = android.media.MediaMetadataRetriever()
+            try {
+                r.setDataSource(context, uri)
+                r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE).orEmpty().trim() to
+                    r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST).orEmpty().trim()
+            } finally { r.release() }
+        }.getOrDefault("" to "")
+        val base = if (title.isNotEmpty() && artist.isNotEmpty()) clean("$artist - $title") else clean(display.substringBeforeLast('.'))
+        var name = base.ifEmpty { "cancion" } + ext
+        var n = 2
+        while (name.lowercase() in taken) { name = "$base ($n)$ext"; n++ }
+        taken.add(name.lowercase())
+
+        val mime = resolver.getType(uri)?.takeIf { it.startsWith("audio/") } ?: "audio/mpeg"
+        val start = URL("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true").openConnection() as HttpURLConnection
+        val location: String
+        try {
+            start.requestMethod = "POST"
+            start.setRequestProperty("Authorization", "Bearer $token")
+            start.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            start.setRequestProperty("X-Upload-Content-Type", mime)
+            start.setRequestProperty("X-Upload-Content-Length", size.toString())
+            start.doOutput = true
+            start.outputStream.use {
+                it.write(JSONObject().put("name", name).put("parents", org.json.JSONArray().put(folder)).toString().toByteArray())
+            }
+            if (start.responseCode !in 200..299) return error(start)
+            location = start.getHeaderField("Location") ?: return "Drive no aceptó la subida"
+        } finally { start.disconnect() }
+
+        val put = URL(location).openConnection() as HttpURLConnection
+        try {
+            put.requestMethod = "PUT"
+            put.setFixedLengthStreamingMode(size)
+            put.setRequestProperty("Content-Type", mime)
+            put.doOutput = true
+            (resolver.openInputStream(uri) ?: return "No se pudo abrir \"$display\"").use { i -> put.outputStream.use { i.copyTo(it) } }
+            return if (put.responseCode in 200..299) null else error(put)
+        } finally { put.disconnect() }
+    }
+
+    /** Manda la canción a la papelera de Drive (no se borra para siempre: se recupera desde Drive). Null si salió bien. */
+    suspend fun trash(context: Context, song: Song): String? {
+        val token = DriveAccount.adminToken(context) ?: return "Hace falta activar de nuevo el modo administrador (Ajustes → Cuenta)."
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val c = URL("https://www.googleapis.com/drive/v3/files/${song.driveId}?supportsAllDrives=true").openConnection() as HttpURLConnection
+                try {
+                    c.requestMethod = "POST"
+                    c.setRequestProperty("X-HTTP-Method-Override", "PATCH")
+                    c.setRequestProperty("Authorization", "Bearer $token")
+                    c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    c.doOutput = true
+                    c.outputStream.use { it.write("""{"trashed":true}""".toByteArray()) }
+                    if (c.responseCode in 200..299) null else error(c)
+                } finally { c.disconnect() }
+            }.getOrElse { it.message ?: "Sin conexión" }
+        }
+    }
+
+    private fun isM4a(f: File): Boolean {
+        val h = ByteArray(8)
+        f.inputStream().use { it.read(h) }
+        return String(h, 4, 4, Charsets.ISO_8859_1) == "ftyp"
+    }
+
+    private fun download(token: String, id: String, to: File): String? {
+        val c = URL("https://www.googleapis.com/drive/v3/files/$id?alt=media&supportsAllDrives=true").openConnection() as HttpURLConnection
+        try {
+            c.setRequestProperty("Authorization", "Bearer $token")
+            if (c.responseCode != 200) return error(c)
+            c.inputStream.use { i -> to.outputStream().use { i.copyTo(it) } }
+            return null
         } finally { c.disconnect() }
-    }.getOrElse { it.message ?: "Sin conexión" }
+    }
 
-    // ---------------- Registro para deshacer ----------------
+    /** Sube el contenido nuevo al archivo [song] y le pone [name], en una sola operación (subida reanudable). */
+    private fun upload(token: String, song: Song, file: File, name: String): String? {
+        val start = URL("https://www.googleapis.com/upload/drive/v3/files/${song.driveId}?uploadType=resumable&supportsAllDrives=true")
+            .openConnection() as HttpURLConnection
+        val location: String
+        try {
+            start.requestMethod = "POST"
+            start.setRequestProperty("X-HTTP-Method-Override", "PATCH") // HttpURLConnection no sabe hacer PATCH
+            start.setRequestProperty("Authorization", "Bearer $token")
+            start.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            start.setRequestProperty("X-Upload-Content-Type", song.mimeType.ifBlank { "audio/mpeg" })
+            start.setRequestProperty("X-Upload-Content-Length", file.length().toString())
+            start.doOutput = true
+            start.outputStream.use { it.write(JSONObject().put("name", name).toString().toByteArray()) }
+            if (start.responseCode !in 200..299) return error(start)
+            location = start.getHeaderField("Location") ?: return "Drive no aceptó la subida"
+        } finally { start.disconnect() }
 
-    private fun readUndo(): List<Triple<String, String, String>> = runCatching {
-        val a = JSONArray(undoFile.readText())
-        (0 until a.length()).map { a.getJSONObject(it).let { o -> Triple(o.getString("id"), o.getString("old"), o.getString("new")) } }
-    }.getOrDefault(emptyList())
+        val put = URL(location).openConnection() as HttpURLConnection
+        try {
+            put.requestMethod = "PUT"
+            put.setFixedLengthStreamingMode(file.length())
+            put.setRequestProperty("Content-Type", song.mimeType.ifBlank { "audio/mpeg" })
+            put.doOutput = true
+            file.inputStream().use { i -> put.outputStream.use { i.copyTo(it) } }
+            return if (put.responseCode in 200..299) null else error(put)
+        } finally { put.disconnect() }
+    }
 
-    private fun writeUndo(list: List<Triple<String, String, String>>) {
-        val a = JSONArray()
-        list.forEach { a.put(JSONObject().put("id", it.first).put("old", it.second).put("new", it.third)) }
-        undoFile.writeText(a.toString())
-        undoCount = list.size
+    private fun error(c: HttpURLConnection): String {
+        val body = c.errorStream?.bufferedReader()?.readText().orEmpty()
+        val reason = runCatching { JSONObject(body).getJSONObject("error").getString("message") }.getOrDefault("")
+        return "Drive respondió ${c.responseCode}" + if (reason.isNotEmpty()) ": $reason" else ""
     }
 }

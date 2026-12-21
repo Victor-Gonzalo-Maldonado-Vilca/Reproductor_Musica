@@ -7,6 +7,10 @@ import com.mimusica.app.ui.screens.NewPlaylistDialog
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Favorite
 import com.mimusica.app.ui.screens.StatsScreen
+import com.mimusica.app.data.DriveAccount
+import com.mimusica.app.data.DriveAdmin
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.CloudDone
 import com.mimusica.app.ui.screens.HistoryScreen
 import androidx.compose.material.icons.rounded.LibraryMusic
 import android.Manifest
@@ -139,6 +143,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
     var showSpeed by remember { mutableStateOf(false) }
     var editingSong by remember { mutableStateOf<Song?>(null) }
     var deletingSong by remember { mutableStateOf<Song?>(null) }
+    var deletingFromDrive by remember { mutableStateOf<Song?>(null) }
 
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -375,6 +380,7 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
             onEdit = { songMenu = null; editingSong = m.song },
             onDelete = {
                 songMenu = null
+                if (m.song.isOnline) { deletingFromDrive = m.song; return@SongOptionsSheet }
                 // Desde Android 11 confirma la propia ventana del sistema; antes, la nuestra.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) deleteSong(m.song) else deletingSong = m.song
             },
@@ -403,6 +409,22 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
             editingSong = null
             // Online: se guarda en la app; la portada nueva reemplaza la que se leyó de Drive.
             if (song.isOnline) {
+                if (DriveAccount.adminMode) {
+                    // Administrador: el cambio se escribe en el archivo de Drive (etiquetas y nombre).
+                    notify("Guardando en tu Drive…", Icons.Rounded.CloudUpload)
+                    scope.launch {
+                        val error = DriveAdmin.saveSong(context, song, tags, cover)
+                        if (error != null) {
+                            notify("No se guardó en Drive: $error", Icons.Rounded.CloudOff)
+                        } else {
+                            cover?.let { OnlineMusic.artFile(song.id).writeBytes(it.jpeg); forgetAlbumArt(song.albumId) }
+                            OnlineEdits.save(song, tags.title, tags.artist, tags.album)
+                            OnlineMusic.refresh()
+                            notify("Guardado en tu Drive", Icons.Rounded.CloudDone)
+                        }
+                    }
+                    return@EditSongSheet
+                }
                 cover?.let { OnlineMusic.artFile(song.id).writeBytes(it.jpeg); forgetAlbumArt(song.albumId) }
                 OnlineEdits.save(song, tags.title, tags.artist, tags.album)
                 notify("Información actualizada", Icons.Rounded.Edit)
@@ -413,6 +435,26 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
                 // La portada en memoria es la vieja: se olvida para leer la nueva del archivo.
                 if (cover != null) forgetAlbumArt(song.albumId)
                 onRescan { notify("Información actualizada", Icons.Rounded.Edit) }
+            }
+        }
+    }
+    deletingFromDrive?.let { song ->
+        ConfirmDialog(
+            "¿Eliminar de tu Drive?",
+            "\"${song.title}\" va a la papelera de tu Drive y desaparece de Nocturne en todos tus dispositivos. " +
+                "Puedes recuperarla desde la papelera de Drive durante 30 días.",
+            "Eliminar",
+            onDismiss = { deletingFromDrive = null },
+        ) {
+            deletingFromDrive = null
+            scope.launch {
+                val error = DriveAdmin.trash(context, song)
+                if (error != null) notify("No se eliminó: $error", Icons.Rounded.CloudOff)
+                else {
+                    PlayerController.removeSong(song.id)
+                    OnlineMusic.refresh()
+                    notify("Enviada a la papelera de tu Drive", Icons.Rounded.DeleteOutline)
+                }
             }
         }
     }

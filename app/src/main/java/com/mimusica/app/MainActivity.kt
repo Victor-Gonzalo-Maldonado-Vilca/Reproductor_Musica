@@ -53,7 +53,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         LibraryStore.init(this)
         com.mimusica.app.data.DriveAccount.init(this)
-        com.mimusica.app.data.DriveAdmin.init(this)
 
         setContent {
             NocturneTheme(LibraryStore.themeMode) {

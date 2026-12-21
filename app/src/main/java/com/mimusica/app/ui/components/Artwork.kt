@@ -92,7 +92,7 @@ fun rememberAlbumArt(song: Song?): ImageBitmap? {
 }
 
 /** Top 20: dorado. */
-private val GoldColors = listOf(Color(0xFFFFE59A), Color(0xFFE8B33A), Color(0xFF9C6A12))
+private val GoldColors = listOf(Color(0xFFFFF0A8), Color(0xFFFFD23F), Color(0xFFF2A900), Color(0xFFB8740A))
 /** Puestos 21 a 50: celeste, en la línea de Descargas. */
 private val CelesteColors = listOf(Color(0xFF9BEFFF), Color(0xFF22B8CF), Color(0xFF0F766E))
 
@@ -149,7 +149,8 @@ fun Artwork(
                 )
             }
         } else {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.15f)))
+            // En el oro y el celeste no se oscurece: así brillan más.
+            if (tint == null) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.15f)))
             if (logo) LogoBars(size, logoCloud)
             else Icon(fallbackIcon, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(size * 0.42f))
         }

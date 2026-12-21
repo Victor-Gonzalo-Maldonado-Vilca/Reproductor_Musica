@@ -215,7 +215,9 @@ fun EditSongSheet(song: Song, onDismiss: () -> Unit, onSave: (SongTags, SongCove
                 Icon(Icons.Rounded.Info, null, tint = Nocturne.Cyan, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    if (song.isOnline) "Los cambios se guardan en Nocturne. El archivo de tu Drive no se modifica."
+                    if (song.isOnline && com.mimusica.app.data.DriveAccount.adminMode)
+                        "Como administrador, los cambios se escriben dentro del archivo de tu Drive y en su nombre. Tarda unos segundos."
+                    else if (song.isOnline) "Los cambios se guardan en Nocturne. El archivo de tu Drive no se modifica."
                     else "Los cambios se guardan dentro del archivo: también se verán en otras apps y en tu computadora.",
                     color = Nocturne.TextSecondary, fontSize = 13.sp, lineHeight = 18.sp,
                 )
