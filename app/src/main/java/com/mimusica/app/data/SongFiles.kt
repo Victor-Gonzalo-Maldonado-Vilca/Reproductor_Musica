@@ -126,17 +126,7 @@ object SongFiles {
         withContext(Dispatchers.IO) {
             val ext = song.path.substringAfterLast('.', "").lowercase()
             require(ext.isNotBlank()) { "Formato desconocido" }
-            TagOptionSingleton.getInstance().apply {
-                // Sin esto la librería intenta usar clases de imagen de Java de escritorio, que Android no tiene.
-                isAndroid = true
-                // Textos siempre en Unicode. Por defecto se guardan en ISO-8859-1 y, si llevan tildes o ñ,
-                // Android "adivina" otra codificación y muestra caracteres chinos/japoneses.
-                id3v23DefaultTextEncoding = TextEncoding.UTF_16 // ID3v2.3: UTF-16 con BOM
-                id3v24DefaultTextEncoding = TextEncoding.UTF_8
-                id3v24UnicodeTextEncoding = TextEncoding.UTF_8
-                // También se reescriben en Unicode los campos que ya estaban (artista, álbum...).
-                isResetTextEncodingForExistingFrames = true
-            }
+            configureTagOptions()
             val tmp = File(context.cacheDir, "edit_${song.id}.$ext")
             try {
                 context.contentResolver.openInputStream(song.uri)!!.use { input ->
@@ -175,6 +165,47 @@ object SongFiles {
                 tmp.delete()
             }
             scan(context, song.path)
+        }
+
+    private fun configureTagOptions() {
+        TagOptionSingleton.getInstance().apply {
+            // Sin esto la librería intenta usar clases de imagen de Java de escritorio, que Android no tiene.
+            isAndroid = true
+            // Textos siempre en Unicode. Por defecto se guardan en ISO-8859-1 y, si llevan tildes o ñ,
+            // Android "adivina" otra codificación y muestra caracteres chinos/japoneses.
+            id3v23DefaultTextEncoding = TextEncoding.UTF_16 // ID3v2.3: UTF-16 con BOM
+            id3v24DefaultTextEncoding = TextEncoding.UTF_8
+            id3v24UnicodeTextEncoding = TextEncoding.UTF_8
+            // También se reescriben en Unicode los campos que ya estaban (artista, álbum...).
+            isResetTextEncodingForExistingFrames = true
+        }
+    }
+
+    /**
+     * Escribe título, artista, álbum y portada en un archivo que ya está en el almacenamiento de la app
+     * (las descargas de la nube). Si el formato no lo permite, el archivo queda como estaba.
+     */
+    suspend fun tagLocalFile(file: File, title: String, artist: String, album: String, coverJpeg: ByteArray?) =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                configureTagOptions()
+                val audio = AudioFileIO.read(file)
+                val tag = audio.tagOrCreateAndSetDefault
+                if (title.isNotBlank()) tag.setField(FieldKey.TITLE, title)
+                if (artist.isNotBlank()) tag.setField(FieldKey.ARTIST, artist)
+                if (album.isNotBlank()) tag.setField(FieldKey.ALBUM, album)
+                if (coverJpeg != null) {
+                    val art = AndroidArtwork().apply {
+                        binaryData = coverJpeg
+                        mimeType = "image/jpeg"
+                        pictureType = 3
+                        description = ""
+                    }
+                    runCatching { tag.deleteArtworkField() }
+                    tag.setField(art)
+                }
+                audio.commit()
+            }
         }
 
     /** Borra el archivo. En Android 11+ no hace falta: lo borra la ventana de [deleteRequest]. */

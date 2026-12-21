@@ -66,7 +66,7 @@ fun OnlineSettingsSheet(onDismiss: () -> Unit) {
     if (confirmDownloads) {
         ConfirmDialog(
             title = "¿Borrar las descargas?",
-            message = "Se borran del teléfono las ${OnlineStorage.downloaded.size} canciones descargadas. " +
+            message = "Se borran del teléfono (de Descargas/Nocturne) las ${OnlineStorage.downloaded.size} canciones descargadas. " +
                 "Siguen en tu Drive y las puedes volver a descargar.",
             confirm = "Borrar",
             onDismiss = { confirmDownloads = false },

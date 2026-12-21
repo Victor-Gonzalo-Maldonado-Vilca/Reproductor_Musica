@@ -1,6 +1,11 @@
 package com.mimusica.app.data
 
+import android.content.ContentValues
 import android.content.Context
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import org.json.JSONObject
 import android.net.ConnectivityManager
 import android.net.Uri
 import androidx.annotation.OptIn
@@ -74,7 +79,11 @@ object OnlineStorage {
 
     private lateinit var appContext: Context
     private val prefs get() = appContext.getSharedPreferences("online", Context.MODE_PRIVATE)
-    private val offlineDir get() = File(appContext.filesDir, "online_offline").apply { mkdirs() }
+    /** Carpeta privada de las versiones anteriores (se vacía sola al mover las canciones a Descargas). */
+    private val legacyDir get() = File(appContext.filesDir, "online_offline").apply { mkdirs() }
+    private val workDir get() = File(appContext.cacheDir, "online_dl").apply { mkdirs() }
+    /** Cada descarga: id de Drive → dirección del archivo en Descargas/Nocturne y su tamaño. */
+    private var saved = mapOf<String, Pair<String, Long>>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var worker: Job? = null
     private var cacheInstance: SimpleCache? = null
@@ -85,9 +94,50 @@ object OnlineStorage {
         appContext = context.applicationContext
         wifiOnly = prefs.getBoolean("wifi_only", false)
         cacheLimitMb = prefs.getInt("cache_mb", 1024)
-        downloaded = offlineDir.listFiles()?.filter { !it.name.endsWith(".part") }?.map { it.name }?.toSet() ?: emptySet()
-        offlineDir.listFiles()?.filter { it.name.endsWith(".part") }?.forEach { it.delete() }
+        saved = loadSaved()
+        legacyDir.listFiles()?.filter { it.name.endsWith(".part") }?.forEach { it.delete() }
+        downloaded = saved.keys + legacyIds()
+        workDir.listFiles()?.forEach { it.delete() }
         loadUsage()
+        // En segundo plano: quitar las que borraste desde otra app y mover las antiguas a Descargas.
+        scope.launch { pruneMissing(); migrateLegacy() }
+    }
+
+    private fun legacyIds() = legacyDir.listFiles()?.filter { !it.name.endsWith(".part") }?.map { it.name }?.toSet() ?: emptySet()
+
+    private fun loadSaved(): Map<String, Pair<String, Long>> = runCatching {
+        val o = JSONObject(prefs.getString("saved", "{}")!!)
+        o.keys().asSequence().associateWith { k -> o.getJSONObject(k).let { it.getString("u") to it.getLong("s") } }
+    }.getOrDefault(emptyMap())
+
+    private fun persistSaved() {
+        val o = JSONObject()
+        saved.forEach { (id, v) -> o.put(id, JSONObject().put("u", v.first).put("s", v.second)) }
+        prefs.edit { putString("saved", o.toString()) }
+    }
+
+    private fun exists(uri: String): Boolean = runCatching {
+        val u = Uri.parse(uri)
+        if (u.scheme == "file") File(u.path!!).exists()
+        else appContext.contentResolver.query(u, arrayOf(MediaStore.MediaColumns._ID), null, null, null)?.use { it.moveToFirst() } == true
+    }.getOrDefault(false)
+
+    /** Si borraste un archivo de Descargas/Nocturne desde otra app, deja de contar como descargado. */
+    private fun pruneMissing() {
+        val gone = saved.filter { !exists(it.value.first) }.keys
+        if (gone.isEmpty()) return
+        saved = saved - gone
+        persistSaved()
+        downloaded = downloaded - gone
+    }
+
+    private suspend fun migrateLegacy() {
+        for (id in legacyIds()) {
+            val song = OnlineMusic.songs.firstOrNull { it.driveId == id } ?: continue
+            val file = File(legacyDir, id)
+            val ok = runCatching { publish(song, file, copy = true) }.getOrDefault(false)
+            if (ok) file.delete()
+        }
     }
 
     fun changeWifiOnly(value: Boolean) {
@@ -133,12 +183,18 @@ object OnlineStorage {
     fun isQueued(song: Song) = song.isOnline && song.driveId in queue
 
     /** Archivo descargado de una canción online (null si no está descargada). */
-    fun offlineFile(driveId: String): File? =
-        if (driveId in downloaded) File(offlineDir, driveId).takeIf { it.exists() } else null
+    private fun offlineUriOf(driveId: String): Uri? =
+        saved[driveId]?.first?.let(Uri::parse)
+            ?: File(legacyDir, driveId).takeIf { it.exists() }?.let(Uri::fromFile)
 
     /** Si la dirección es de una canción descargada, la del archivo en el teléfono. */
     fun offlineUri(url: String): Uri? =
-        OnlineMusic.driveIdFromUrl(url)?.let(::offlineFile)?.let(Uri::fromFile)
+        OnlineMusic.driveIdFromUrl(url)?.takeIf { it in downloaded }?.let(::offlineUriOf)
+
+    private fun deleteSaved(driveId: String) {
+        saved[driveId]?.first?.let { u -> runCatching { appContext.contentResolver.delete(Uri.parse(u), null, null) } }
+        File(legacyDir, driveId).delete()
+    }
 
     fun download(songs: List<Song>) {
         val ids = songs.filter { it.isOnline }.map { it.driveId }.filter { it !in downloaded && it !in queue }
@@ -162,17 +218,22 @@ object OnlineStorage {
     fun removeDownload(songs: List<Song>) {
         val ids = songs.filter { it.isOnline }.map { it.driveId }.toSet()
         queue = queue - ids
-        ids.forEach { File(offlineDir, it).delete() }
+        ids.forEach { deleteSaved(it) }
+        saved = saved - ids
+        persistSaved()
         downloaded = downloaded - ids
     }
 
     fun removeAllDownloads() {
         queue = emptyList()
-        offlineDir.listFiles()?.forEach { it.delete() }
+        saved.keys.forEach { deleteSaved(it) }
+        legacyDir.listFiles()?.forEach { it.delete() }
+        saved = emptyMap()
+        persistSaved()
         downloaded = emptySet()
     }
 
-    val downloadsBytes: Long get() = offlineDir.listFiles()?.sumOf { it.length() } ?: 0L
+    val downloadsBytes: Long get() = saved.values.sumOf { it.second } + (legacyDir.listFiles()?.sumOf { it.length() } ?: 0L)
 
     private fun startWorker() {
         if (worker?.isActive == true) return
@@ -203,9 +264,12 @@ object OnlineStorage {
         }
     }
 
-    /** Baja el archivo entero a un .part y lo renombra al terminar (así nunca queda uno a medias). */
+    /**
+     * Baja el archivo entero a la carpeta de trabajo (nunca queda uno a medias), le pone las etiquetas
+     * y lo guarda en Descargas/Nocturne con el nombre "Artista - Título".
+     */
     private suspend fun fetch(id: String): Boolean = withContext(Dispatchers.IO) {
-        val part = File(offlineDir, "$id.part")
+        val part = File(workDir, "$id.part")
         val metered = isMetered()
         val conn = OnlineMusic.openMedia(id, null)
         try {
@@ -225,7 +289,8 @@ object OnlineStorage {
                 }
             }
             addUsage(read, metered)
-            part.renameTo(File(offlineDir, id))
+            val song = OnlineMusic.songs.firstOrNull { it.driveId == id } ?: return@withContext false.also { part.delete() }
+            publish(song, part, copy = false)
         } catch (e: OnlineMusic.DriveBlocked) {
             part.delete(); throw e
         } catch (e: Exception) {
@@ -233,6 +298,82 @@ object OnlineStorage {
         } finally {
             conn.disconnect()
         }
+    }
+
+    private class Format(val ext: String, val mime: String)
+
+    /** El formato real se ve dentro del archivo: hay ".mp3" de Drive que en verdad son M4A. */
+    private fun detectFormat(file: File): Format {
+        val h = ByteArray(12)
+        file.inputStream().use { it.read(h) }
+        fun at(i: Int, text: String) = text.indices.all { h[i + it] == text[it].code.toByte() }
+        return when {
+            at(4, "ftyp") -> Format("m4a", "audio/mp4")
+            at(0, "fLaC") -> Format("flac", "audio/flac")
+            at(0, "OggS") -> Format("ogg", "audio/ogg")
+            at(0, "RIFF") -> Format("wav", "audio/x-wav")
+            else -> Format("mp3", "audio/mpeg")
+        }
+    }
+
+    private fun safeName(text: String) = text.replace(Regex("[\\/:*?\"<>|\\p{Cntrl}]"), " ").replace(Regex("\\s+"), " ").trim().trimEnd('.')
+
+    /**
+     * Pone [source] en Descargas/Nocturne con sus etiquetas. Con [copy] el original no se toca
+     * (así, si algo falla, la descarga antigua sigue en su sitio).
+     */
+    private suspend fun publish(song: Song, source: File, copy: Boolean): Boolean = withContext(Dispatchers.IO) {
+        val fmt = detectFormat(source)
+        val work = File(workDir, "${song.driveId}.${fmt.ext}")
+        try {
+            if (copy) source.copyTo(work, overwrite = true) else source.renameTo(work)
+            val cover = OnlineMusic.art(song.id)?.readBytes()
+            SongFiles.tagLocalFile(
+                work, song.title,
+                song.artist.takeIf { it != UNKNOWN_ARTIST && it != "Artista desconocido" }.orEmpty(),
+                song.album.takeIf { it != "Álbum desconocido" }.orEmpty(), cover,
+            )
+            val name = (if (song.artist == UNKNOWN_ARTIST) safeName(song.title) else safeName("${song.artist} - ${song.title}"))
+                .ifBlank { song.driveId } + "." + fmt.ext
+            val uri = store(work, name, fmt) ?: return@withContext false
+            saved = saved + (song.driveId to (uri.toString() to work.length()))
+            persistSaved()
+            downloaded = downloaded + song.driveId
+            true
+        } finally {
+            work.delete()
+            if (!copy) source.delete()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun store(file: File, name: String, fmt: Format): Uri? {
+        val resolver = appContext.contentResolver
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, fmt.mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Nocturne")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+            return try {
+                resolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
+                resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+                uri
+            } catch (e: Exception) {
+                runCatching { resolver.delete(uri, null, null) }
+                null
+            }
+        }
+        // Android 8 y 9: carpeta pública con el permiso de escritura clásico.
+        val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Nocturne").apply { mkdirs() }
+        val dest = File(dir, name)
+        return runCatching {
+            file.copyTo(dest, overwrite = true)
+            android.media.MediaScannerConnection.scanFile(appContext, arrayOf(dest.path), null, null)
+            Uri.fromFile(dest)
+        }.getOrNull()
     }
 
     // ---------------- Datos usados ----------------
