@@ -29,6 +29,17 @@ object LibraryStore {
     var skipShortTracks by mutableStateOf(true)
         private set
 
+    /** Orden elegido en cada pestaña de la Biblioteca (clave: nombre de la pestaña). */
+    var librarySorts by mutableStateOf<Map<String, LibrarySort>>(emptyMap())
+        private set
+
+    fun sortFor(tab: String): LibrarySort = librarySorts[tab] ?: LibrarySort.Default
+
+    fun changeSort(tab: String, sort: LibrarySort) {
+        librarySorts = librarySorts + (tab to sort)
+        prefs.edit().putString("sort_$tab", sort.encode()).apply()
+    }
+
     /** Tema de la app: Sistema (sigue al teléfono), Claro u Oscuro. */
     var themeMode by mutableStateOf(ThemeMode.System)
         private set
@@ -71,6 +82,9 @@ object LibraryStore {
         pinned = prefs.getStringSet("pinned", emptySet())!!.toSet()
         skipShortTracks = prefs.getBoolean("skip_short", true)
         smoothFade = prefs.getBoolean("smooth_fade", true)
+        librarySorts = prefs.all.keys.filter { it.startsWith("sort_") }.mapNotNull { k ->
+            LibrarySort.decode(prefs.getString(k, null))?.let { k.removePrefix("sort_") to it }
+        }.toMap()
         themeMode = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme_mode", null) } ?: ThemeMode.System
         ListenStats.init(context)
         playbackSpeed = prefs.getFloat("playback_speed", 1f)

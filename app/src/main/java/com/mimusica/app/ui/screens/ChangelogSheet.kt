@@ -40,6 +40,12 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("5.3", "Ordenar la biblioteca", listOf(
+        "Nueva pestaña Canciones con toda tu música.",
+        "Ordena por fecha, nombre, artista, álbum, duración, más escuchadas o cantidad de canciones.",
+        "Cada pestaña recuerda su orden; tocar el elegido otra vez lo invierte.",
+        "Botones Reproducir y Aleatorio que siguen el orden elegido.",
+    )),
     Release("5.2", "Seguir escuchando", listOf(
         "Tocar la canción que ya suena no la reinicia: abre el reproductor y sigue donde iba.",
     )),

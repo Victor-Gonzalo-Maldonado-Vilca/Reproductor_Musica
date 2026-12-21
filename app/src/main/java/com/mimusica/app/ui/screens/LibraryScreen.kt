@@ -1,5 +1,17 @@
 package com.mimusica.app.ui.screens
 
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.remember
+import com.mimusica.app.data.sortedForLibrary
+import com.mimusica.app.data.LibrarySort
+import com.mimusica.app.data.SortKey
 import com.mimusica.app.ui.components.isKnownHiRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -73,7 +85,18 @@ import com.mimusica.app.ui.components.Tab
 import com.mimusica.app.ui.components.WaveBars
 import com.mimusica.app.ui.theme.Nocturne
 
-private enum class LibraryFilter(val label: String) { Playlists("Playlists"), Artists("Artistas"), Albums("Álbumes"), Downloads("Descargas"), WhatsApp("WhatsApp") }
+/** Pestañas de la Biblioteca y por qué criterios se puede ordenar cada una (vacío: no se ordena). */
+private enum class LibraryFilter(val label: String, val sorts: List<SortKey>) {
+    Playlists("Playlists", emptyList()),
+    Songs("Canciones", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Album, SortKey.Duration, SortKey.Plays)),
+    Artists("Artistas", listOf(SortKey.Recent, SortKey.Name, SortKey.Count, SortKey.Plays)),
+    Albums("Álbumes", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Count, SortKey.Plays)),
+    Downloads("Descargas", listOf(SortKey.Recent, SortKey.Name, SortKey.Artist, SortKey.Duration, SortKey.Plays)),
+    WhatsApp("WhatsApp", listOf(SortKey.Recent, SortKey.Name, SortKey.Duration)),
+}
+
+/** Reproducciones sumadas de varias canciones (para ordenar álbumes y artistas). */
+private fun playsOf(songs: List<Song>) = songs.sumOf { LibraryStore.playCounts[it.id] ?: 0 }
 
 /** Un elemento de la biblioteca (playlist, álbum o artista). */
 private data class LibraryItem(
@@ -82,6 +105,9 @@ private data class LibraryItem(
     val subtitle: String,
     val cover: Song?,
     val sortTime: Long,
+    val sortArtist: String = "",
+    val count: Int = 0,
+    val plays: Int = 0,
     val overline: Boolean = false,
     val circle: Boolean = false,
     val verified: Boolean = false,
@@ -92,7 +118,13 @@ private data class LibraryItem(
 @Composable
 fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
     var filter by rememberSaveable { mutableStateOf(LibraryFilter.Playlists) }
-    var sortRecent by rememberSaveable { mutableStateOf(true) }
+    var showSort by remember { mutableStateOf(false) }
+    val sort = LibraryStore.sortFor(filter.name)
+    if (showSort) {
+        SortSheet(filter.sorts, sort, onDismiss = { showSort = false }) { picked ->
+            LibraryStore.changeSort(filter.name, picked)
+        }
+    }
     var grid by rememberSaveable { mutableStateOf(false) }
 
     val songs = MusicRepository.songs
@@ -104,6 +136,7 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
                 "Artista  •  ${it.songs.size} canciones", it.songs.first(),
                 it.songs.maxOf { s -> s.dateAdded }, circle = true,
                 verified = LibraryStore.isPinned(Collection.ArtistOf(it.name).key),
+                sortArtist = it.name, count = it.songs.size, plays = playsOf(it.songs),
             )
         }
         LibraryFilter.Albums -> MusicRepository.albums.map {
@@ -111,19 +144,31 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
                 Collection.AlbumOf(it.id), it.title,
                 "Álbum  •  ${it.artist}  •  ${it.songs.size} canciones", it.songs.first(),
                 it.songs.maxOf { s -> s.dateAdded },
+                sortArtist = it.artist, count = it.songs.size, plays = playsOf(it.songs),
             )
         }
-        LibraryFilter.Downloads -> emptyList()
-        LibraryFilter.WhatsApp -> emptyList()
+        else -> emptyList()
     }.let { list ->
         if (filter == LibraryFilter.Playlists) list // los fijados primero, ya vienen ordenados
-        else if (sortRecent) list.sortedByDescending { it.sortTime } else list.sortedBy { it.title.lowercase() }
+        else {
+            val byTitle = compareBy<LibraryItem> { it.title.lowercase() }
+            val primary: Comparator<LibraryItem> = when (sort.key) {
+                SortKey.Recent -> compareBy { it.sortTime }
+                SortKey.Artist -> compareBy { it.sortArtist.lowercase() }
+                SortKey.Count -> compareBy { it.count }
+                SortKey.Plays -> compareBy { it.plays }
+                else -> byTitle
+            }
+            list.sortedWith((if (sort.descending) primary.reversed() else primary).then(byTitle))
+        }
     }
-    val downloads = songs.filter { it.isDownload }
-        .let { if (sortRecent) it else it.sortedBy { s -> s.title.lowercase() } }
-
-    val whatsapp = MusicRepository.whatsappAudios
-        .let { if (sortRecent) it else it.sortedBy { s -> s.title.lowercase() } }
+    // Listas de canciones, en el orden elegido (al tocar una, la cola sigue ese orden).
+    val songList = when (filter) {
+        LibraryFilter.Songs -> songs
+        LibraryFilter.Downloads -> songs.filter { it.isDownload }
+        LibraryFilter.WhatsApp -> MusicRepository.whatsappAudios
+        else -> emptyList()
+    }.sortedForLibrary(sort)
     LazyColumn(contentPadding = contentPadding) {
         item {
             NocturneTopBar(
@@ -171,44 +216,52 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 20.dp, top = 14.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    Modifier.clip(RoundedCornerShape(10.dp)).clickable { sortRecent = !sortRecent }.padding(horizontal = 4.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Rounded.SwapVert, null, tint = Nocturne.TextSecondary, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (sortRecent) "Más recientes" else "Alfabético (A–Z)", color = Nocturne.TextSecondary, fontSize = 15.sp)
+                if (filter.sorts.isNotEmpty()) {
+                    Row(
+                        Modifier.clip(RoundedCornerShape(10.dp)).clickable { showSort = true }.padding(horizontal = 4.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.SwapVert, null, tint = Nocturne.Cyan, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(sort.key.label, color = Nocturne.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("  •  ${sort.directionLabel}", color = Nocturne.TextSecondary, fontSize = 14.sp, maxLines = 1)
+                    }
                 }
                 Spacer(Modifier.weight(1f))
-                Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Nocturne.Surface).padding(3.dp)) {
-                    ViewToggle(Icons.AutoMirrored.Rounded.ViewList, "Lista", !grid) { grid = false }
-                    ViewToggle(Icons.Rounded.GridView, "Cuadrícula", grid) { grid = true }
+                // La cuadrícula es para playlists, álbumes y artistas; las canciones van siempre en lista.
+                if (songList.isEmpty() && filter != LibraryFilter.Songs && filter != LibraryFilter.Downloads && filter != LibraryFilter.WhatsApp) {
+                    Row(Modifier.clip(RoundedCornerShape(12.dp)).background(Nocturne.Surface).padding(3.dp)) {
+                        ViewToggle(Icons.AutoMirrored.Rounded.ViewList, "Lista", !grid) { grid = false }
+                        ViewToggle(Icons.Rounded.GridView, "Cuadrícula", grid) { grid = true }
+                    }
                 }
             }
         }
 
         when {
             !MusicRepository.loaded -> item { InfoCard("Buscando música en tu teléfono…") }
-            filter == LibraryFilter.Downloads -> {
-                if (downloads.isEmpty()) item { InfoCard("No hay canciones en la carpeta Descargas.") }
-                items(downloads, key = { "dl" + it.id }) { song ->
-                    SongRow(
-                        song, number = null,
-                        isCurrent = PlayerController.currentSongId == song.id,
-                        isPlaying = PlayerController.isPlaying,
-                        onClick = { PlayerController.play(downloads, downloads.indexOf(song)) },
-                        onMore = { actions.songOptions(song, null) },
+            filter == LibraryFilter.Songs || filter == LibraryFilter.Downloads || filter == LibraryFilter.WhatsApp -> {
+                if (songList.isEmpty()) item {
+                    InfoCard(
+                        when (filter) {
+                            LibraryFilter.Downloads -> "No hay canciones en la carpeta Descargas."
+                            LibraryFilter.WhatsApp -> "No hay audios en la carpeta de WhatsApp."
+                            else -> "No encontramos canciones en tu teléfono."
+                        },
+                    )
+                } else item {
+                    PlayAllRow(
+                        songList.size,
+                        onPlay = { PlayerController.play(songList, 0) },
+                        onShuffle = { PlayerController.play(songList, shuffled = true) },
                     )
                 }
-            }
-            filter == LibraryFilter.WhatsApp -> {
-                if (whatsapp.isEmpty()) item { InfoCard("No hay audios en la carpeta de WhatsApp.") }
-                items(whatsapp, key = { "wa" + it.id }) { song ->
+                items(songList, key = { filter.name + it.id }) { song ->
                     SongRow(
                         song, number = null,
                         isCurrent = PlayerController.currentSongId == song.id,
                         isPlaying = PlayerController.isPlaying,
-                        onClick = { PlayerController.play(whatsapp, whatsapp.indexOf(song)) },
+                        onClick = { PlayerController.play(songList, songList.indexOf(song)) },
                         onMore = { actions.songOptions(song, null) },
                     )
                 }
@@ -227,6 +280,93 @@ fun LibraryScreen(actions: AppActions, contentPadding: PaddingValues) {
 
         if (songs.isNotEmpty()) {
             item { StorageCard(songs) { actions.goToTab(Tab.Settings) } }
+        }
+    }
+}
+
+/** "Reproducir" y "Aleatorio" para toda la lista, en el orden elegido. */
+@Composable
+private fun PlayAllRow(count: Int, onPlay: () -> Unit, onShuffle: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            if (count == 1) "1 canción" else "$count canciones",
+            color = Nocturne.TextMuted, fontSize = 13.sp, modifier = Modifier.weight(1f),
+        )
+        PillButton(Icons.Rounded.Shuffle, "Aleatorio", filled = false, onClick = onShuffle)
+        PillButton(Icons.Rounded.PlayArrow, "Reproducir", filled = true, onClick = onPlay)
+    }
+}
+
+@Composable
+private fun PillButton(icon: ImageVector, label: String, filled: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .then(if (filled) Modifier.background(Nocturne.Accent) else Modifier.background(Nocturne.Surface))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val tint = if (filled) Color(0xFF1A1440) else Nocturne.TextPrimary
+        Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = tint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Hoja "Ordenar por": elegir criterio; tocar el elegido otra vez invierte el sentido. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SortSheet(options: List<SortKey>, current: LibrarySort, onDismiss: () -> Unit, onPick: (LibrarySort) -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Nocturne.Surface,
+    ) {
+        Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+            Text(
+                "Ordenar por", color = Nocturne.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 24.dp, bottom = 4.dp),
+            )
+            Text(
+                "Toca de nuevo para invertir el orden", color = Nocturne.TextMuted, fontSize = 13.sp,
+                modifier = Modifier.padding(start = 24.dp, bottom = 10.dp),
+            )
+            options.forEach { key ->
+                val selected = key == current.key
+                val shown = if (selected) current else LibrarySort.of(key)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onPick(if (selected) current.flipped() else LibrarySort.of(key)) }
+                        .padding(horizontal = 24.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            key.label, fontSize = 16.sp,
+                            color = if (selected) Nocturne.Purple else Nocturne.TextPrimary,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                        Text(shown.directionLabel, color = Nocturne.TextSecondary, fontSize = 13.sp)
+                    }
+                    if (selected) {
+                        Box(
+                            Modifier.size(36.dp).clip(CircleShape).background(Nocturne.PurpleDim),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                if (current.descending) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward,
+                                "Invertir", tint = Nocturne.Purple, modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
