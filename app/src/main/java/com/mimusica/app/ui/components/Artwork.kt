@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import com.mimusica.app.data.OnlineStorage
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Icon
@@ -153,6 +157,20 @@ fun Artwork(
             if (tint == null) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.15f)))
             if (logo) LogoBars(size, logoCloud)
             else Icon(fallbackIcon, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(size * 0.42f))
+        }
+        // Sello de la nube en toda portada de una canción online (no en círculos de artista ni en miniaturas diminutas).
+        if (song != null && song.isOnline && size >= 40.dp && corner * 2 < size) {
+            val b = (size * 0.2f).coerceIn(16.dp, 28.dp)
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(b * 0.3f).size(b).clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.55f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    if (OnlineStorage.isDownloaded(song)) Icons.Rounded.DownloadDone else Icons.Rounded.Cloud,
+                    null, tint = Nocturne.Cyan, modifier = Modifier.size(b * 0.58f),
+                )
+            }
         }
     }
 }

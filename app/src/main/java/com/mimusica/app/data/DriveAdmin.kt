@@ -28,6 +28,9 @@ object DriveAdmin {
     var uploadTotal by mutableStateOf(0)
         private set
     val uploading get() = uploadTotal > 0
+    /** Cuántas operaciones en Drive hay en curso (subir, editar, eliminar): la burbuja de carga las muestra. */
+    var working by mutableStateOf(0)
+        private set
 
     // Mismas reglas que tools/renombrar_drive.py, para que los nombres sigan el mismo estilo.
     private val BAD = mapOf("<" to "", ">" to "", ":" to " -", "\"" to "", "/" to "-", "\\" to "-", "|" to "-", "?" to "", "*" to "-")
@@ -61,6 +64,7 @@ object DriveAdmin {
         if (saving) return "Ya hay un guardado en curso"
         val token = DriveAccount.adminToken(context) ?: return "Hace falta activar de nuevo el modo administrador (Ajustes → Cuenta)."
         saving = true
+        working++
         val dir = File(context.cacheDir, "admin_edit").apply { mkdirs() }
         var file: File? = null
         try {
@@ -85,6 +89,7 @@ object DriveAdmin {
             return e.message ?: "Sin conexión"
         } finally {
             saving = false
+            working--
             dir.listFiles()?.forEach { it.delete() }
         }
     }
@@ -99,6 +104,7 @@ object DriveAdmin {
             ?: return 0 to "Hace falta activar de nuevo el modo administrador (Ajustes → Cuenta)."
         val folder = OnlineMusic.folderId ?: return 0 to "No hay carpeta de música conectada."
         uploadDone = 0; uploadTotal = uris.size
+        working++
         var ok = 0
         var firstError: String? = null
         try {
@@ -113,6 +119,7 @@ object DriveAdmin {
             }
         } finally {
             uploadTotal = 0; uploadDone = 0
+            working--
         }
         if (ok > 0) runCatching { OnlineMusic.refresh() }
         return ok to firstError
@@ -176,7 +183,8 @@ object DriveAdmin {
     /** Manda la canción a la papelera de Drive (no se borra para siempre: se recupera desde Drive). Null si salió bien. */
     suspend fun trash(context: Context, song: Song): String? {
         val token = DriveAccount.adminToken(context) ?: return "Hace falta activar de nuevo el modo administrador (Ajustes → Cuenta)."
-        return withContext(Dispatchers.IO) {
+        working++
+        return try { withContext(Dispatchers.IO) {
             runCatching {
                 val c = URL("https://www.googleapis.com/drive/v3/files/${song.driveId}?supportsAllDrives=true").openConnection() as HttpURLConnection
                 try {
@@ -189,7 +197,7 @@ object DriveAdmin {
                     if (c.responseCode in 200..299) null else error(c)
                 } finally { c.disconnect() }
             }.getOrElse { it.message ?: "Sin conexión" }
-        }
+        } } finally { working-- }
     }
 
     private fun isM4a(f: File): Boolean {

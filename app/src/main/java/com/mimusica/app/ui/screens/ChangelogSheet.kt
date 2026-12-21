@@ -40,6 +40,10 @@ private class Release(val version: String, val title: String, val changes: List<
  * Al subir la versión en build.gradle.kts, agregar aquí su entrada arriba del todo.
  */
 private val releases = listOf(
+    Release("12.3", "Tu nube, a simple vista", listOf(
+        "Toda portada de tu nube lleva el sello ☁️ en la esquina, en cualquier lista.",
+        "Burbuja de carga en la esquina mientras se sube, edita o elimina algo en tu Drive.",
+    )),
     Release("12.2", "Sube música a tu nube", listOf(
         "El administrador puede subir canciones: en Online, botón \"Agregar canciones a tu Drive\" (elige varias del teléfono).",
         "Se nombran \"Artista - Título\" si el archivo trae esas etiquetas, y no pisan a otra con el mismo nombre.",

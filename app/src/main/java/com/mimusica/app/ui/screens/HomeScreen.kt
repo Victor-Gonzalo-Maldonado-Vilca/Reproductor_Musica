@@ -325,19 +325,7 @@ private fun SongCard(song: Song, cloud: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.width(150.dp).clickable(onClick = onClick)) {
         Box {
             Artwork(song, 150.dp, corner = 14.dp, rankColors = true, logo = true, logoCloud = cloud)
-            // Sello de la nube, para distinguirla de tu música del teléfono.
-            if (cloud) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp).clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.55f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        if (OnlineStorage.isDownloaded(song)) Icons.Rounded.DownloadDone else Icons.Rounded.Cloud,
-                        null, tint = Nocturne.Cyan, modifier = Modifier.size(15.dp),
-                    )
-                }
-            }
+            // El sello de la nube lo dibuja Artwork en toda canción online.
         }
         Spacer(Modifier.height(8.dp))
         Text(song.title, color = Nocturne.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

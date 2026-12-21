@@ -9,6 +9,11 @@ import androidx.compose.material.icons.rounded.Favorite
 import com.mimusica.app.ui.screens.StatsScreen
 import com.mimusica.app.data.DriveAccount
 import com.mimusica.app.data.DriveAdmin
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.CloudDone
 import com.mimusica.app.ui.screens.HistoryScreen
@@ -356,6 +361,28 @@ fun NocturneApp(onRescan: (onDone: () -> Unit) -> Unit) {
                 .padding(bottom = if (current != null) 140.dp else 72.dp),
         ) { data ->
             NocturneToast(data.visuals.message, (data.visuals as? ToastVisuals)?.icon)
+        }
+
+        // Burbuja de carga: aparece en la esquina mientras se sube, edita o elimina algo en tu Drive.
+        AnimatedVisibility(
+            visible = DriveAdmin.working > 0,
+            enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(),
+            exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(),
+            modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 10.dp, end = 14.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .shadow(12.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = Nocturne.Purple, spotColor = Nocturne.Cyan)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(Nocturne.Surface),
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.size(44.dp), color = Nocturne.Cyan, trackColor = Color.Transparent, strokeWidth = 3.dp,
+                )
+                Icon(Icons.Rounded.CloudUpload, "Trabajando en tu Drive", tint = Nocturne.Cyan, modifier = Modifier.size(20.dp))
+            }
         }
     }
 
